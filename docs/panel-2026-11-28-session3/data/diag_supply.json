@@ -1,0 +1,102 @@
+[
+ {
+  "day": 150,
+  "breakdown": {
+   "full_capacity": 100.0,
+   "lost": 12.2,
+   "own_business": 5.4,
+   "hired_private": 10.5,
+   "hired_public": 0.0,
+   "autonomous": 71.8,
+   "looking": 0.0,
+   "not_offered": 0.0,
+   "survival_extra": 50.6
+  },
+  "lf": {
+   "employee": 89,
+   "public": 0,
+   "self_employed": 18,
+   "own_use": 2,
+   "unemployed": 91,
+   "unable": 0,
+   "outside": 0
+  },
+  "agents_with_assets": 20,
+  "median_shares_of_holders": 30.2
+ },
+ {
+  "day": 300,
+  "breakdown": {
+   "full_capacity": 100.0,
+   "lost": 4.0,
+   "own_business": 5.7,
+   "hired_private": 9.7,
+   "hired_public": 0.0,
+   "autonomous": 80.7,
+   "looking": 0.0,
+   "not_offered": 0.0,
+   "survival_extra": 80.5
+  },
+  "lf": {
+   "employee": 167,
+   "public": 0,
+   "self_employed": 18,
+   "own_use": 15,
+   "unemployed": 0,
+   "unable": 0,
+   "outside": 0
+  },
+  "agents_with_assets": 20,
+  "median_shares_of_holders": 36.78
+ },
+ {
+  "day": 400,
+  "breakdown": {
+   "full_capacity": 100.0,
+   "lost": 4.2,
+   "own_business": 6.0,
+   "hired_private": 6.9,
+   "hired_public": 0.0,
+   "autonomous": 82.9,
+   "looking": 0.0,
+   "not_offered": 0.0,
+   "survival_extra": 82.9
+  },
+  "lf": {
+   "employee": 124,
+   "public": 0,
+   "self_employed": 20,
+   "own_use": 56,
+   "unemployed": 0,
+   "unable": 0,
+   "outside": 0
+  },
+  "agents_with_assets": 20,
+  "median_shares_of_holders": 39.42
+ },
+ {
+  "day": 450,
+  "breakdown": {
+   "full_capacity": 100.0,
+   "lost": 4.4,
+   "own_business": 6.0,
+   "hired_private": 3.8,
+   "hired_public": 0.0,
+   "autonomous": 85.7,
+   "looking": 0.0,
+   "not_offered": 0.0,
+   "survival_extra": 85.7
+  },
+  "lf": {
+   "employee": 87,
+   "public": 0,
+   "self_employed": 20,
+   "own_use": 93,
+   "unemployed": 0,
+   "unable": 0,
+   "outside": 0
+  },
+  "agents_with_assets": 20,
+  "median_shares_of_holders": 39.23
+ }
+]
