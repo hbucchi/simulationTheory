@@ -178,7 +178,7 @@ def general_need(agent, prices, rules):
 def skill(agent, good, rules):
     """How many units of labour one unit of this agent's time is worth in ``good``'s industry
     (specialization): 1 + (skill_max - 1) x (1 - e^(-experience / skill_scale)). Learning with
-    diminishing returns, up to skill_max (10x)."""
+    diminishing returns, up to skill_max (2x by default)."""
     if not rules.specialization_enabled or good is None:
         return 1.0
     xp = agent.experience.get(good, 0.0)

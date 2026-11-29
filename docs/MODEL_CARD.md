@@ -82,3 +82,5 @@ for 450 days on several seeds and fails on deaths, runaway wages or prices.
 - Lessons to avoid or caveat: monetary transmission to investment (limitation 2), the size of the state
   (limitation 1), income inequality (limitation 4).
 - The **Lab** tab shows what each module does: the same economy with and without it, on several seeds.
+- **[EconSim_Guide.pdf](EconSim_Guide.pdf)**: the whole economy in one instructive guide (rules, modules,
+  calculations with worked examples, the industry catalogue). Rebuild it with `python docs/guide/build_guide.py`.

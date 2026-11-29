@@ -1,4 +1,4 @@
-"""Specialization (experience makes a worker up to 10x more productive in an industry, and worse
+"""Specialization (experience makes a worker up to twice as productive in an industry, and worse
 at autonomous production) and clearance sales (goods about to expire sell at a discount)."""
 import math
 import threading
