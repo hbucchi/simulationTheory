@@ -87,14 +87,15 @@ class TaxTests(unittest.TestCase):
         self.assertEqual((r.surplus_public_works, r.surplus_transfers, r.surplus_repay_debt), (1.0, 1.0, 0.0))
 
     def test_taxes_are_spent_and_money_is_conserved(self):
-        w = World(seed=4, rules=Rules.from_dict({"agents": 25, "surplus_public_works": 1, "surplus_transfers": 1}))
+        w = World(seed=4, rules=Rules.from_dict({"agents": 25, "surplus_public_works": 1, "surplus_transfers": 1,
+                                                "surplus_reserve_days": 0}))          # (spend it all: no reserve)
         w.spawn_random_agents()
         start = w.base_money()
         for _ in range(120):
             w.step()
         g = w.government
         self.assertGreater(sum(g.revenue.values()), 0)
-        self.assertGreater(g.spent["benefits"] + g.spent["public_works"], 0)
+        self.assertGreater(sum(v for k, v in g.spent.items() if k != "debt_repaid"), 0)   # taxes go back out
         # Balanced budget: nothing kept beyond the taxes collected after the day's spending.
         self.assertLessEqual(g.treasury, sum(g.step_revenue.values()) + g.debt.step_borrowed + 1)   # (+ savers' bonds, spent tomorrow)
         if len(w.agents) == 25:
@@ -152,6 +153,16 @@ class NationalAccountsTests(unittest.TestCase):
         self.assertAlmostEqual(out["deflator"], 200)
         self.assertAlmostEqual(out["cpi"], 200)
         self.assertAlmostEqual(out["inflation"], 1.0)
+
+    def test_gdp_is_value_added_not_gross_output(self):
+        # A farm grows 1 grain, a bakery turns it into 1 food: the grain is counted once (inside the food).
+        acc = NationalAccounts()
+        made = {g: 0 for g in GOODS}
+        prices = {g: 10.0 for g in GOODS}
+        out = acc.update({**made, "grain": 1, "food": 1}, {**made, "food": 1}, prices, year=4, inputs={**made, "grain": 1})
+        self.assertAlmostEqual(out["gross_output"], 20)
+        self.assertAlmostEqual(out["gdp_nominal"], 10)
+        self.assertAlmostEqual(out["gdp_real"], 10)
 
     def test_the_game_reports_gdp_and_inflation(self):
         w = World(seed=2, rules=Rules.from_dict({"agents": 10}))

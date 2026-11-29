@@ -336,7 +336,7 @@ def _service(world, p, people, limit, offers, remaining, stats):
         tax = gov.tax("wage", pay)
         gov.collect("wage", tax)
         worker.money += pay - tax
-        economy.earn(worker, pay - tax, "government")
+        economy.earn(worker, pay - tax, "government", gross=pay)
         worker.labor_sold += units
         worker.employers["Government"] = worker.employers.get("Government", 0) + units
         remaining[worker] -= units

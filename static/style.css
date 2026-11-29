@@ -1176,6 +1176,18 @@ a { color: var(--accent); }
 .stack-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
 .stack-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
 .stack-legend b { color: var(--text); font-weight: 600; margin-left: 2px; }
+/* Model health: one row per stylized fact, graded green / amber / red. */
+.health-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px 18px; margin-top: 6px; }
+.health-row { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; font-size: 13px;
+  padding: 6px 0; border-bottom: 1px solid var(--border); }
+.health-label small { display: block; color: var(--faint); font-size: 11.5px; }
+.health-chip { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; text-align: center;
+  padding: 3px 6px; border-radius: 3px; background: var(--panel-3); color: var(--muted); }
+.health-row.green .health-chip, .health-count.green { background: var(--good-soft); color: var(--good); }
+.health-row.amber .health-chip, .health-count.amber { background: var(--warn-soft); color: var(--warn); }
+.health-row.red .health-chip, .health-count.red { background: var(--bad-soft); color: var(--bad); }
+.health-counts { display: flex; gap: 6px; flex-wrap: wrap; }
+.health-count { font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 3px; }
 .cause-list { display: grid; gap: 6px; margin-top: 8px; }
 .cause { display: grid; grid-template-columns: minmax(120px, 1.2fr) 2fr 84px; gap: 10px; align-items: center; font-size: 13px; }
 .cause small { display: block; color: var(--faint); font-size: 11.5px; }

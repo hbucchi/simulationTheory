@@ -5,7 +5,7 @@ import random
 from collections import deque
 from itertools import islice
 
-from . import distributions, economy, penalties
+from . import distributions, economy, health, penalties
 from .agent import Agent
 from .inventory import Inventory
 from .modules import Build, Consume, Invest, Leisure, Mood, Navigate, NeedsDecay, Production, Rest
@@ -111,6 +111,7 @@ class World:
         self.sellers = {r: 0 for r in economy.RESOURCES}
         self.price_multiplier = {r: 1.0 for r in economy.RESOURCES}
         self.stock_factor = {r: 1.0 for r in economy.RESOURCES}     # inventory factor (cost prices)
+        self.at_cost_floor = {}      # goods whose cost price is held at their variable cost (shutdown rule)
         self._dep_prices = None      # yesterday's prices: what assets are worth for depreciation
         # Concentration of each resource's available (sellable) supply: 0 even, 1 one holder.
         self.concentration = {r: 0.0 for r in economy.RESOURCES}
@@ -604,6 +605,13 @@ class World:
                     self.surplus_table.setdefault(a, {})[r] = surplus
         n_agents = len(self.agents)
         purse = {a: economy.money_of(a) for a in self.agents}   # buying power
+        # Effective number of producers of each good: 1 / HHI of how its capacity is split among owners.
+        caps = {}
+        for a in self.agents:
+            for g, s in a.assets.items():
+                if s > 0:
+                    caps.setdefault(g, []).append(s)
+        producers = {g: (sum(v) ** 2 / sum(x * x for x in v)) for g, v in caps.items() if sum(v) > 0}
         for r in rules.active_goods:
             self.buyer_agents[r] = [a for a, w in zip(self.agents, wanted) if r in w]
             self.buyer_sets[r] = set(self.buyer_agents[r])
@@ -624,8 +632,12 @@ class World:
                     price = self.price_history[r][-1]
                     if price > 0:
                         buyers = sum(min(1.0, purse[a] / price) for a in self.buyer_agents[r])
-                target = economy.demand_multiplier_target(buyers, self.sellers[r], r, rules,
-                                                          self.concentration[r], self.buyer_concentration[r])
+                if rules.price_mode == "cost" and rules.markup_rule == "cournot":
+                    # Market power from market structure: the effective number of producers.
+                    target = economy.cournot_markup(producers.get(r, 0.0), rules.market_elasticity)
+                else:
+                    target = economy.demand_multiplier_target(buyers, self.sellers[r], r, rules,
+                                                              self.concentration[r], self.buyer_concentration[r])
                 self.price_multiplier[r] += rules.price_adjust_speed * (target - self.price_multiplier[r])
             else:
                 self.price_multiplier[r] = 1.0
@@ -753,37 +765,51 @@ class World:
         recent = list(islice(reversed(self.recorder.history), steps))
         return {g: sum(s.get(key, {}).get(g, 0) for s in recent) / len(recent) if recent else 0.0 for g in economy.GOODS}
 
+    def capital_cost_per_unit(self, good, prices):
+        """Cost of the capital behind one unit of ``good`` (the user cost of capital, per unit at
+        full capacity): what a share costs to build x (its wear + the required return firms plan
+        on), per day, / a share's daily output. 0 when it can't be built or makes nothing."""
+        out = self.asset_output(good, 1.0)
+        if out <= 0:
+            return 0.0
+        value = self.build_cost_money(good, prices) or 0.0
+        rate = self.depreciation_per_step(good) + self.government.effective_return(self.rules, good, planned=True)
+        return value * rate / out
+
     def cost_prices(self):
-        """Cost prices. Base price = (inputs + labour at the wage + depreciation per unit)
-        x (1 + margin / (1 - profit tax)) / (1 - production tax): it covers what a unit costs to
-        make, the wear of the asset making it, a normal margin left after profit tax, and the
-        production tax on the sale. Final price = base x the demand multiplier (buyers vs sellers,
-        concentration, buying power) x the inventory factor. Shallow layers first, so each good's
-        inputs already carry their own prices; depreciation values assets at yesterday's prices."""
+        """Normal-cost prices. Base price = (inputs + labour at the wage + the cost of the capital
+        per unit) x (1 + margin / (1 - profit tax)) / (1 - production tax): it covers what a unit
+        costs to make, the wear of the plant making it and the return its owners require on it (see
+        capital_cost_per_unit), a normal margin left after profit tax, and the production tax on the
+        sale. Final price = base x the demand multiplier (market power, or buyers vs sellers) x the
+        inventory factor, never below the variable cost (rules.variable_cost_floor). Shallow layers
+        first, so each good's inputs already carry their own prices; plant is valued at yesterday's
+        prices."""
         rules, gov = self.rules, self.government
         last = self._dep_prices
         margin = rules.cost_floor_margin / max(0.05, 1 - gov.tax_profit)
         keep = max(0.05, 1 - gov.tax_production)
-        year = self.year_steps()
         prices = {r: 0.0 for r in economy.RESOURCES}
         for g in sorted(rules.active_goods, key=rules.layer):
-            wear = 0.0
-            out = self.asset_output(g, 1.0)
-            if last and out > 0 and rules.depreciation.get(g, 0) > 0:
-                value = self.build_cost_money(g, last) or 0.0
-                wear = value * rules.depreciation[g] / year / out
-            base = (self.unit_cost(g, prices) + wear) * (1 + margin) / keep
+            capital = self.capital_cost_per_unit(g, last) if last else 0.0
+            base = (self.unit_cost(g, prices) + capital) * (1 + margin) / keep
             # Demand and inventory together move the price at most price_factor_cap times (else they
             # compound through every layer of inputs).
             factor = self.price_multiplier[g] * self.stock_factor[g]
             prices[g] = base * min(rules.price_factor_cap, max(1 / rules.price_factor_cap, factor))
+            # Shutdown rule: never below the variable cost (inputs + labour, with production tax).
+            floor = self.unit_cost(g, prices) / keep if rules.variable_cost_floor else 0.0
+            self.at_cost_floor[g] = prices[g] <= floor
+            prices[g] = max(prices[g], floor)
         return prices
 
     def update_stock_factors(self, spare_by_good):
         """Inventory factor per good: sellers' unsold stock vs stock_target_days of its flow (recent
-        use: consumption + industry use, over 30 days; at least stock_min_flow_share of its
-        industry's daily capacity, so stock is also judged against the assets that make it). The
-        factor moves toward (stock / target) ^ -stock_elasticity, at most stock_adjust_speed a day."""
+        use: consumption + industry use + capital goods built into plant, over 30 days; at least
+        stock_min_flow_share of its industry's daily capacity, so stock is also judged against the
+        assets that make it). A perishable good's target is at most PERISHABLE_BUFFER of its shelf
+        life (shops can't hold a month of what keeps a fortnight). The factor moves toward
+        (stock / target) ^ -stock_elasticity, at most stock_adjust_speed a day."""
         rules = self.rules
         if rules.price_mode != "cost":
             return
@@ -794,16 +820,23 @@ class World:
             for g, shares in a.assets.items():
                 capacity[g] = capacity.get(g, 0.0) + self.asset_output(g, shares)
         for g in rules.active_goods:
-            used = sum(s["consumed"].get(g, 0) + s.get("used", {}).get(g, 0) for s in recent) / days
+            used = sum(s["consumed"].get(g, 0) + s.get("used", {}).get(g, 0) + s.get("invested", {}).get(g, 0)
+                       for s in recent) / days
             flow = max(used, rules.stock_min_flow_share * capacity.get(g, 0.0), 1e-6)
             held = sum(spare_by_good.get(g, {}).values())
             if held <= 0 and used <= 1e-9:
                 target = 1.0              # nothing made, nothing sold: no signal either way
             else:
-                ratio = held / (rules.stock_target_days * flow)
+                days_target = rules.stock_target_days
+                life = rules.shelf_life.get(g, 0) if rules.expiry_enabled else 0
+                if life:
+                    days_target = min(days_target, life * PERISHABLE_BUFFER)
+                ratio = held / (days_target * flow)
                 target = ratio ** -rules.stock_elasticity if ratio > 0 else rules.stock_factor_max
             target = min(rules.stock_factor_max, max(rules.stock_factor_min, target))
             now = self.stock_factor[g]
+            if self.at_cost_floor.get(g) and target < now:
+                continue      # the price is held at its variable cost: the factor doesn't sink further
             step = rules.stock_adjust_speed
             self.stock_factor[g] = min(now * (1 + step), max(now * (1 - step), target))
 
@@ -888,11 +921,12 @@ class World:
         return result
 
     def asset_prices(self, prices=None):
-        """Price of one whole asset: profit per step at full capacity / effective return.
+        """Price of one whole asset: profit per step at full capacity / (required return +
+        depreciation per step).
 
         Profit = output x (price of the good - its inputs) - labour it employs x effective wage.
-        The effective return is the asset's return, or the government's minimum rate if higher.
-        Never below 0.
+        The required return is the policy rate + the equity premium (or the asset's own return if
+        higher; government.effective_return). Never below 0.
         """
         prices = prices or self.current_prices()
         wage_mult = self.contract_wage_multiplier()
@@ -902,7 +936,10 @@ class World:
             sold = self.sell_through.get(g, 1.0)
             profit = (self.asset_output(g, 1) * sold * self.value_added(g, prices)
                       - self.asset_jobs(g, 1) * sold * prices[economy.LABOR] * wage_mult)
-            out[g] = max(0.0, profit) / self.government.effective_return(self.rules, g)
+            # A plant that wears out at the depreciation rate is a shrinking stream of profits:
+            # worth profit / (required return + depreciation).
+            rate = self.government.effective_return(self.rules, g) + self.depreciation_per_step(g)
+            out[g] = max(0.0, profit) / rate
         return out
 
     def nearest_buyer(self, agent, resource):
@@ -1089,6 +1126,7 @@ class World:
         """
         self.tick += 1
         self.government.begin_step()
+        self.government.update_planning_rate(self.rules)
         self.recorder.begin_step(self)
         self._dead_flows = []
         self.grow_assets()
@@ -1330,7 +1368,20 @@ class World:
         else:
             self.log(f"{dead.name}'s estate found no buyer")
 
-    def interact(self, a, b):
+    def delivery_factor(self, buyer, seller):
+        """Price multiplier for a trade between ``buyer`` and ``seller``: 1 within the trade radius
+        (or with no radius), else 1 + delivery_cost per 100 px beyond it (inf if delivery is off)."""
+        r = self.rules
+        if r.trade_radius <= 0:
+            return 1.0
+        d = buyer.distance_to(seller)
+        if d <= r.trade_radius:
+            return 1.0
+        if r.delivery_cost <= 0:
+            return math.inf
+        return 1 + r.delivery_cost * (d - r.trade_radius) / 100
+
+    def interact(self, a, b, delivery=1.0):
         """Two agents touched. If either needs something they trade, then walk apart.
 
         Afterwards the pair ignores each other for rules.cooldown_steps after a deal,
@@ -1357,12 +1408,17 @@ class World:
         if not (economy.wants_anything(a, rules, scarcity) or economy.wants_anything(b, rules, scarcity)):
             return  # a casual bump: nobody needs anything
         prices = self.current_prices()
+        spot = self.spot_prices
+        if delivery > 1.0:
+            # Delivered beyond the trade radius: goods cost more (transport); labour doesn't move.
+            prices = {g: (p * delivery if g != economy.LABOR else p) for g, p in prices.items()}
+            spot = {g: p * delivery for g, p in spot.items()} if spot else spot
         # Paying "by card": both can spend their bank deposits (they redeposit the spare later).
         for x in (a, b):
             if x.deposits:
                 self.banking.cash_up(x, economy.money_of(x))
         deals = economy.trade(a, b, prices, rules, self.rng, scarcity, self.unit_markups(),
-                              spot_prices=self.spot_prices)
+                              spot_prices=spot)
         for buyer, seller, bought, paid, stocked, unit_prices in deals:
             self.recorder.count("goods_deals")
             # Production tax: the seller pays its share of the money it got for the goods.
@@ -1519,6 +1575,8 @@ class World:
                            if self.recorder.history else {}),
             # Industries left out because their recipe needs a good that isn't in this game.
             "auto_excluded": list(self.rules.auto_excluded),
+            # Stylized facts graded against real economies (health.py).
+            "health": health.model_health(self),
             "government": self.government.to_dict(self),
             "housing": self.housing.to_dict(self) if self.rules.housing_enabled else None,
             "shocks": self.shocks.to_dict(),

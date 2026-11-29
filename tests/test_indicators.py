@@ -180,7 +180,9 @@ class RealisticRulesTests(unittest.TestCase):
     def test_workers_take_a_job_when_the_wage_buys_more_than_working_alone(self):
         w = World(seed=1, rules=Rules.from_dict({"assets": EMPTY, "starting_banks": 0, "gov_policies": [],
                                                 "specialization_enabled": False}))
-        a = w.create_agent(needs={**CALM, "thirst": 0.7}, money=0, inventory=EMPTY)
+        a = w.create_agent(needs={**CALM, "thirst": 0.7}, money=0, inventory=EMPTY, x=100, y=100)
+        shop = w.create_agent(needs=CALM, money=0, inventory={**EMPTY, "water": 50}, x=150, y=100)
+        w.spare_table = {"water": {shop: 50}}               # water is on sale nearby
         prices = w.current_prices(include_labor=False)
         w.labor.wage = 1e6                                   # a job pays far more than fetching water
         home, job, good = w.labor.autonomy_vs_job(a, w, prices)
@@ -188,6 +190,27 @@ class RealisticRulesTests(unittest.TestCase):
         w.labor.wage = 1e-6                                  # a job pays almost nothing
         home, job, good = w.labor.autonomy_vs_job(a, w, prices)
         self.assertGreater(home, job)
+
+    def test_with_nothing_on_sale_a_thirsty_worker_fetches_water_itself(self):
+        w = World(seed=1, rules=Rules.from_dict({"assets": EMPTY, "starting_banks": 0, "gov_policies": [],
+                                                "specialization_enabled": False}))
+        a = w.create_agent(needs={**CALM, "thirst": 0.7}, money=1e6, inventory=EMPTY)
+        w.spare_table = {}                                   # no water or drinks on sale anywhere
+        w.labor.wage = 1e6
+        home, job, good = w.labor.autonomy_vs_job(a, w, w.current_prices(include_labor=False))
+        self.assertEqual(job, 0.0)                           # a wage can't buy what isn't for sale
+        self.assertGreater(home, job)
+
+    def test_goods_are_delivered_beyond_the_trade_radius_at_a_premium(self):
+        w = World(seed=1, rules=Rules.from_dict({"assets": EMPTY, "starting_banks": 0, "gov_policies": [],
+                                                "trade_radius": 600, "delivery_cost": 0.05}))
+        a = w.create_agent(needs=CALM, money=0, inventory=EMPTY, x=0, y=0)
+        near = w.create_agent(needs=CALM, money=0, inventory=EMPTY, x=500, y=0)
+        far = w.create_agent(needs=CALM, money=0, inventory=EMPTY, x=1000, y=0)
+        self.assertEqual(w.delivery_factor(a, near), 1.0)
+        self.assertAlmostEqual(w.delivery_factor(a, far), 1 + 0.05 * 4)      # 400 px past the radius
+        w.rules.delivery_cost = 0
+        self.assertEqual(w.delivery_factor(a, far), float("inf"))           # no delivery: walk there
 
     def test_high_real_rates_make_people_save(self):
         w = World(seed=1, rules=Rules.from_dict({"agents": 3}))

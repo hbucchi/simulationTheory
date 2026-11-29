@@ -73,10 +73,13 @@ def transfer(giver, receiver, resource, qty=1):
     receiver.inventory.add(resource, qty)
 
 
-def earn(agent, amount, source):
-    """Record income for the report: source is "wages", "goods", "assets" or "government"."""
+def earn(agent, amount, source, gross=None):
+    """Record income for the report: source is "wages", "goods", "assets" or "government".
+    ``gross``: pay for labour before salary tax (compensation of employees, for the national accounts)."""
     agent.flow["income"] += amount
     agent.flow["sources"][source] = agent.flow["sources"].get(source, 0.0) + amount
+    if gross is not None:
+        agent.flow["pay_gross"] = agent.flow.get("pay_gross", 0.0) + gross
 
 
 def money_of(agent):
@@ -102,16 +105,29 @@ def pay(payer, payee, amount):
 
 
 def held_relief(agent, need, rules=DEFAULT_RULES):
-    """How much of ``need`` the agent's stock could relieve: units x relief over every good for it.
-    Cached until the agent's inventory changes (or the rules do)."""
+    """How much of ``need`` the agent's stock could relieve: units x relief over every good for it
+    that it would consume for that need right now (see helps: a sick agent won't drink spirits for
+    its thirst, so they don't count as water in the cupboard). Goods with no harmful side effect
+    always count; the split is cached until the agent's inventory changes (or the rules do)."""
     inv = agent.inventory
     cache = agent.__dict__.setdefault("_held_cache", {})
     key = (need, inv.version, id(rules))
-    if key not in cache:
+    split = cache.get(key)
+    if split is None:
         if len(cache) > 64:
             cache.clear()
-        cache[key] = sum(inv.count(g) * rules.relief(g, need) for g in rules.goods_for(need))
-    return cache[key]
+        safe, risky = 0.0, []
+        for g in rules.goods_for(need):
+            n = inv.count(g)
+            if not n:
+                continue
+            if any(change < 0 for change in rules.effects_of(g).values()):
+                risky.append((g, n * rules.relief(g, need)))
+            else:
+                safe += n * rules.relief(g, need)
+        split = cache[key] = (safe, tuple(risky))
+    safe, risky = split
+    return safe + sum(r for g, r in risky if helps(agent, g, need, rules))
 
 
 def benefit(agent, good, rules=DEFAULT_RULES, target=None):
@@ -120,6 +136,12 @@ def benefit(agent, good, rules=DEFAULT_RULES, target=None):
     Fast food is great for a hungry agent with good health and poor for one who is already ill."""
     return sum(change * (1.0 if need == target else getattr(agent, need))
                for need, change in rules.effects_of(good).items())
+
+
+def helps(agent, good, need, rules=DEFAULT_RULES):
+    """Would the agent consume ``good`` for ``need`` right now? Only if it does more good than harm
+    (benefit > 0), the rule consume() follows: so it only buys, and only counts on, what it would use."""
+    return benefit(agent, good, rules, need) > 0
 
 
 def adaptation(agent, need, rules=DEFAULT_RULES):
@@ -242,13 +264,14 @@ def need_urgency(agent, resource, rules=DEFAULT_RULES):
 def demand(agent, resource, rules=DEFAULT_RULES):
     """Units of ``resource`` the agent would need to buy to bring a need it relieves below the
     target (the neediest such need), after what its stock of every good for that need can relieve.
-    0 when none of those needs is above the seek threshold, and for goods that relieve no need."""
+    0 when none of those needs is above the seek threshold, for goods that relieve no need, and for
+    a need it wouldn't consume this good for (it does more harm than good to it now: see helps)."""
     units = 0
     for need, change in rules.effects_of(resource).items():
         if change <= 0:
             continue
         level = getattr(agent, need)
-        if level > rules.seek_threshold:
+        if level > rules.seek_threshold and helps(agent, resource, need, rules):
             change *= adaptation(agent, need, rules)
             units = max(units, units_to_satisfy(level - held_relief(agent, need, rules), rules, change))
     return units
@@ -499,7 +522,7 @@ def wanted_goods(agent, rules=DEFAULT_RULES, scarcity=None):
         if level > seek:
             held = held_relief(agent, need, rules)
             if level - held >= target:                 # demand() > 0 for every good relieving it
-                wanted.update(rules.goods_for(need))
+                wanted.update(g for g in rules.goods_for(need) if helps(agent, g, need, rules))
         if restock:
             if held is None:
                 held = held_relief(agent, need, rules)
@@ -775,6 +798,15 @@ def buyer_power_factor(level, resource, rules=DEFAULT_RULES):
     """1 / (1 + buyer_power_weight x buyer concentration): x0.5 when one buyer holds all the
     buying power at weight 1 (monopsony), x1 when buying power is spread evenly."""
     return 1 / (1 + rules.buyer_power_weight.get(resource, 0.0) * level)
+
+
+def cournot_markup(producers, elasticity):
+    """Price over cost in a Cournot oligopoly: 1 / (1 - 1 / (n x e)) for n equal producers facing
+    demand elasticity e (n x e <= 1 would be unbounded: capped at 3x)."""
+    if producers <= 0:
+        return 1.0
+    gap = 1 - 1 / (producers * elasticity)
+    return min(3.0, 1 / gap) if gap > 1 / 3 else 3.0
 
 
 def demand_multiplier_target(buyers, sellers, resource, rules=DEFAULT_RULES, level=0.0, buyer_level=0.0):

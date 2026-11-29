@@ -130,6 +130,18 @@
           <section class="card">
             <div class="card-head">
               <div>
+                <h2 class="card-title">Model health: does this economy behave like a real one?</h2>
+                <p class="card-sub">Stylized facts measured as a statistics office would, over the last 90 days, against the
+                  ranges real economies show. Green: inside them; amber: unusual but seen; red: outside anything real.
+                  <button type="button" class="why-rule" data-rule="health">How it is measured</button></p>
+              </div>
+              <div id="health-counts" class="health-counts"></div>
+            </div>
+            <div id="dash-health" class="health-grid"></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <div>
                 <h2 class="card-title">Where labour goes</h2>
                 <p class="card-sub"><button type="button" class="why-rule" data-rule="job_choice">Job or self-production?</button>
                   <button type="button" class="why-rule" data-rule="efficiency">When needs cost labour</button></p>
@@ -263,12 +275,16 @@
         </div>
         <details class="card fold settings">
           <summary>Pricing: base price, inventory, cash flow and inflation expectations</summary>
-          <p class="hint"><button type="button" class="why-rule" data-rule="expectations">Why expectations matter</button>
+          <p class="hint"><button type="button" class="why-rule" data-rule="cost_of_capital">Why prices include capital</button>
+            <button type="button" class="why-rule" data-rule="markup">Why markups follow market power</button>
+            <button type="button" class="why-rule" data-rule="shutdown">Why no sales below cost</button>
+            <button type="button" class="why-rule" data-rule="expectations">Why expectations matter</button>
             <button type="button" class="why-rule" data-rule="cpi">How inflation is measured</button></p>
           <form id="pricing-form" class="panel" novalidate>
-            <p class="field-help">Base price = (inputs + labour + depreciation) × (1 + margin, after profit tax) ÷ (1 − production
-              tax). The final price adds demand (buyers who can pay vs sellers, concentration) and inventory (unsold stock vs a
-              target number of days of sales).</p>
+            <p class="field-help">Base price = (inputs + labour + the cost of capital: the plant's wear and the return its owners
+              require) × (1 + margin, after profit tax) ÷ (1 − production tax). The final price adds the markup market power
+              allows (fewer producers, higher markup) and inventory (unsold stock vs a target number of days of sales), and
+              never falls below the variable cost (inputs + labour).</p>
             <div class="bank-fields gov-fields">
               <label>Margin over cost <span><input data-pricing="cost_floor_margin" data-scale="100" type="number" min="0" step="1"> %</span></label>
               <label>Inventory target <span><input data-pricing="stock_target_days" type="number" min="1" step="5"> days of sales</span></label>
@@ -592,8 +608,8 @@
     <div class="report-grid">
       <section class="card report-card">
         <h2 class="card-title">GDP</h2>
-        <p class="card-sub">What the economy made over the last year, at today's prices (nominal) and at the prices of a
-          year ago (real: changes only with quantities).</p>
+        <p class="card-sub">Value the economy added over the last year (goods made − goods used up as inputs, so nothing
+          is counted twice), at today's prices (nominal) and at the prices of a year ago (real: changes only with quantities).</p>
         <div id="chart-gdp"></div>
       </section>
       <section class="card report-card">

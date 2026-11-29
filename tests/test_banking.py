@@ -71,13 +71,18 @@ class OpeningTests(unittest.TestCase):
         agent = w.create_agent(needs=CALM, money=50000)
         w._step_cache = {"seekers": {}}
         w._step_cache["builds"] = [("banking", 5.0, 400.0)]
-        original = Build.__dict__["available"]
+        # (as many capital goods on offer as any project wants: only the founder's capital stops it)
+        original = Build.__dict__["available"], Build.__dict__["available_shares"]
         Build.available = staticmethod(lambda good, world, a: True)
+        Build.available_shares = staticmethod(lambda good, world, a: float("inf"))
         try:
             Build().plan(agent, w)
+            self.assertIsNone(agent.project)   # can't put up a billion of capital
+            w.banking.min_capital = 0
+            Build().plan(agent, w)
+            self.assertIsNotNone(agent.project)   # (with no minimum capital it would build)
         finally:
-            Build.available = original
-        self.assertIsNone(agent.project)   # can't put up a billion of capital
+            Build.available, Build.available_shares = original
 
 
 class DepositAndLoanTests(unittest.TestCase):
@@ -123,6 +128,7 @@ class DepositAndLoanTests(unittest.TestCase):
         borrower = w.create_agent(needs=CALM, money=0, assets={"water": 2})
         borrower.income_avg = 1e6
         w._step_cache = None
+        w._dep_prices = w.cost_prices()      # (as in a game: prices include the cost of the plant, so it earns)
         lent = w.banking.borrow(w, borrower, 900, "test", extra_collateral=1000)
         self.assertGreater(lent, 0)
         borrower.money = 0

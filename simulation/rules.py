@@ -55,11 +55,35 @@ RAW = tuple(g for g in GOODS if g not in CONSUMABLES)   # only used as industry 
 # Labour-intensive exceptions set their own productivity in the catalog (housing, healthcare...).
 BASE_PRODUCTIVITY = 4.0
 PRODUCTIVITY_PER_LAYER = 1.0
+# Labour intensity: every industry needs LABOUR_INTENSITY times the labour per unit of the catalog
+# figures above, and each asset share employs LABOUR_INTENSITY times the catalog's jobs, so output
+# per share (and so capital per unit of output) is unchanged. Calibrated (with CAPITAL_INTENSITY) so
+# that wages are about half to two thirds of value added, firms have jobs for about the whole
+# workforce, and a day's work buys more than a day of living (at 1, a day's work bought about 5 days
+# of living and only 20% of people were needed; at 3, with the cost of capital in prices, it bought
+# less than one and 10-30% of people went without; at 2, jobs ran short of workers).
+LABOUR_INTENSITY = 2.5
+# Capital intensity: building one asset share takes CAPITAL_INTENSITY times the catalog's capital
+# goods (catalog.default_build_cost). Calibrated so that, at normal-cost prices, the capital stock is
+# about three years of value added (K/Y about 3, as in real economies), so the cost of capital is a
+# real part of prices and capital earns a realistic 5-10% a year (at 1, K/Y was 0.3 and capital
+# earned 50-700% a year). See docs/calibration-2026-11-29/calibrate_capital.py.
+CAPITAL_INTENSITY = 10.0
 
 
 def default_productivity(good, layer):
     override = BY_ID[good].get("productivity")
-    return override if override is not None else BASE_PRODUCTIVITY + PRODUCTIVITY_PER_LAYER * (layer - 1)
+    base = override if override is not None else BASE_PRODUCTIVITY + PRODUCTIVITY_PER_LAYER * (layer - 1)
+    return base / LABOUR_INTENSITY
+
+
+def default_asset_labor(good, layer):
+    return BY_ID[good].get("asset_labor", 0.1 if layer == 1 else 0.2) * LABOUR_INTENSITY
+
+
+def default_build_capital(good, layer):
+    """Capital goods (units) needed to build one new asset share of ``good``'s industry."""
+    return {k: v * CAPITAL_INTENSITY for k, v in default_build_cost(good, layer).items()}
 
 
 def default_depreciation(good):
@@ -231,7 +255,8 @@ class Rules:
     # (0.05 = 5%) and the labour an asset needs falls by labor_saving[g] (0.03 = 3%), both
     # compounding a little each step: industries get less labour-intensive over time.
     # Asset price = profit per step at full capacity (output x price of g - labour x wage) /
-    # asset_return[g] (or the government's minimum rate if higher), never below 0.
+    # (required return + depreciation per step), never below 0: a plant that wears out is worth
+    # its profits discounted at the required return, shrinking as it wears (a decaying annuity).
     # Agents hold shares (fractions). They keep cash for their needs plus liquidity_units of
     # every resource at current prices, and once at least min_investment is spare they buy
     # shares from owners that are short of cash.
@@ -240,8 +265,7 @@ class Rules:
     # employs 0.1 labour and each unit of it extracts 4 units; other assets employ 0.2 labour
     # making 2 units each. Every asset makes 0.4 units per step when fully staffed. (Seven needs
     # served by 33 industries need about twice the output per worker of the old 3-good economy.)
-    asset_labor: dict = field(default_factory=lambda: {g: BY_ID[g].get("asset_labor", 0.1 if _DEFAULT_LAYERS[g] == 1 else 0.2)
-                                                       for g in GOODS})
+    asset_labor: dict = field(default_factory=lambda: {g: default_asset_labor(g, _DEFAULT_LAYERS[g]) for g in GOODS})
     productivity: dict = field(default_factory=lambda: {g: default_productivity(g, _DEFAULT_LAYERS[g]) for g in GOODS})
     productivity_growth: dict = field(default_factory=lambda: {g: 0.02 for g in GOODS})
     productivity_growth_steps: int = 360
@@ -249,7 +273,18 @@ class Rules:
     # Depreciation: every industry's plant wears out by depreciation[g] a year (a year is
     # 12 x month_steps steps), so asset shares shrink unless they are replaced by building.
     depreciation: dict = field(default_factory=lambda: {g: default_depreciation(g) for g in GOODS})
-    asset_return: dict = field(default_factory=lambda: {g: 0.01 for g in GOODS})
+    asset_return: dict = field(default_factory=lambda: {g: 0.0001 for g in GOODS})
+    # What investors require from a business (to value it, and to build or buy one): the central
+    # bank's rate + required_return_premium a year (the equity risk premium, about 4-6% in real
+    # markets), or asset_return[g] a day if higher. Higher rates make firms worth less, so fewer are
+    # built: how interest rates reach investment.
+    required_return_premium: float = 0.06
+    # Normal-cost pricing: prices cover inputs, labour, and the cost of the capital that makes the
+    # good (its wear + the required return on it, per unit at full capacity). Firms plan on a
+    # required return that follows the actual one slowly, halving the gap every
+    # cost_of_capital_half_life_days (0 = at once): a rate rise cuts what firms are worth (and so
+    # building) at once, and reaches prices only gradually (the "cost channel").
+    cost_of_capital_half_life_days: float = 365.0
 
     # Industries. Every good is made by its own industry (its assets are the capital).
     #   primary (extraction):  capital + labour            -> output (no inputs)
@@ -274,7 +309,7 @@ class Rules:
     # turns them into new shares once it holds them all. Projects not finished within
     # project_steps are dropped (the goods bought so far stay with the agent).
     building_enabled: bool = True
-    build_cost: dict = field(default_factory=lambda: {g: default_build_cost(g, _DEFAULT_LAYERS[g]) for g in GOODS})
+    build_cost: dict = field(default_factory=lambda: {g: default_build_capital(g, _DEFAULT_LAYERS[g]) for g in GOODS})
     build_min_q: float = 1.0
     project_steps: int = 300
     # Expiry: a unit of good g is thrown away shelf_life[g] steps after it was made (0 = never).
@@ -286,7 +321,9 @@ class Rules:
     # it is made from, at current prices. (Labour isn't included: the wage itself is set from the
     # value labour adds, so including it would let wages and prices push each other up.)
     cost_floor: bool = True
-    cost_floor_margin: float = 0.1     # floor = (inputs + labour per unit at the wage) x (1 + this)
+    # Margin over full cost (inputs + labour + the cost of capital, which already pays owners their
+    # required return): 0 = no profit beyond that in competitive markets; market power adds the markup.
+    cost_floor_margin: float = 0.0
     # An industry stops working while its owner holds this many units of what it makes, or more
     # than output_buffer_steps steps of its output (beyond its own input buffer): produce to demand
     # (0 = no limit).
@@ -436,8 +473,9 @@ class Rules:
     loan_income_share: float = 0.4
 
     # Prices
-    # "cost" (default): base price = (inputs + labour) x (1 + cost_floor_margin), x demand pressure x
-    # an inventory factor (see World.update_stock_factors); "scarcity": the older money / units x
+    # "cost" (default): base price = (inputs + labour + the cost of capital) x (1 + cost_floor_margin),
+    # x the markup (market power: markup_rule) x an inventory factor (see World.update_stock_factors),
+    # never below the variable cost (variable_cost_floor); "scarcity": the older money / units x
     # (1 - share) x the price level (M x V = P x Y); "fixed": fixed_prices.
     price_mode: str = "cost"
     # Price level (quantity theory of money, M x V = P x Y): the scarcity formula sets relative
@@ -462,6 +500,15 @@ class Rules:
     # multiplier moves price_adjust_speed of the way to the target each step. When buyers
     # outnumber sellers, each extra unit in the same deal costs unit_markup more (compounding).
     demand_pricing_enabled: bool = True
+    # How market power sets the markup (cost prices): "cournot" (default): firms in an industry with
+    # n equal-sized producers facing demand elasticity e charge 1 / (1 - 1 / (n x e)) times cost
+    # (Cournot oligopoly: a monopoly at e = 3 charges 1.5x, 3 firms 1.13x, 10 firms 1.03x); n is the
+    # effective number of producers, 1 / HHI of how the industry's capacity is split among owners.
+    # Shortages and gluts still move prices through the inventory factor. "headcount": the older
+    # rule above (buyers vs sellers counted by heads x concentration), which pushed most prices to
+    # the 4x cap.
+    markup_rule: str = "cournot"
+    market_elasticity: float = 3.0
     price_elasticity: dict = field(default_factory=lambda: {r: 0.5 for r in PRICED})
     concentration_weight: dict = field(default_factory=lambda: {r: 1.0 for r in PRICED})
     buyer_power_weight: dict = field(default_factory=lambda: {r: 1.0 for r in PRICED})
@@ -479,6 +526,11 @@ class Rules:
     stock_factor_min: float = 0.2
     stock_factor_max: float = 3.0
     price_factor_cap: float = 4.0         # demand x inventory move a price at most this many times
+    # Shutdown rule (cost prices): a posted price never falls below the good's variable cost (its
+    # inputs + the labour per unit at the wage, with production tax). A firm with unsold stock
+    # stops making more rather than sell below what each unit costs to make; clearance sales of
+    # goods about to expire and distressed sellers short of cash still go below it.
+    variable_cost_floor: bool = True
     # Cash flow: an owner whose cash can't cover distress_days of wages and loan payments sells at
     # up to distress_max off (in proportion to how short it is), even below cost, to keep running.
     distress_enabled: bool = True
@@ -571,6 +623,11 @@ class Rules:
     # Buyers trade with sellers up to this far away (px) without walking to them (like shops and
     # deliveries; the map is 1024 px wide). 0 = only when they touch.
     trade_radius: float = 600
+    # Beyond the trade radius goods are still delivered, at a transport premium of delivery_cost
+    # per 100 px beyond it (5%: a customer 400 px past the radius pays 20% more; the seller keeps it
+    # for the transport). Real shops and deliveries reach everyone; remote places pay more. 0 = no
+    # delivery beyond the radius (buyers walk to the seller).
+    delivery_cost: float = 0.05
     # Purchasing departments: each day a business orders up to procurement_per_day inputs it is short
     # of from sellers anywhere (World.procure_inputs), apart from its owner's personal shopping.
     procurement_enabled: bool = True
@@ -953,6 +1010,10 @@ LIMITS = {
     "stockpile_budget": (0, 1, "float"),
     "demand_pricing_enabled": (None, None, "bool"),
     "price_elasticity": ((PRICED, 0, 3, False), None, "map"),
+    "markup_rule": (("cournot", "headcount"), None, "choice"),
+    "market_elasticity": (1.01, 100, "float"),
+    "required_return_premium": (0, 1, "float"),
+    "cost_of_capital_half_life_days": (0, 100000, "float"),
     "concentration_weight": ((PRICED, 0, 10, False), None, "map"),
     "buyer_power_weight": ((PRICED, 0, 10, False), None, "map"),
     "money_velocity": (0, 1000, "float"),
@@ -966,6 +1027,7 @@ LIMITS = {
     "stock_factor_min": (0.01, 1, "float"),
     "stock_factor_max": (1, 100, "float"),
     "price_factor_cap": (1, 1000, "float"),
+    "variable_cost_floor": (None, None, "bool"),
     "distress_enabled": (None, None, "bool"),
     "distress_days": (0, 10000, "float"),
     "distress_max": (0, 1, "float"),
@@ -1132,6 +1194,7 @@ LIMITS = {
     "depression_factor": (0, 1, "float"),
     "contact_distance": (1, 200, "float"),
     "trade_radius": (0, 5000, "float"),
+    "delivery_cost": (0, 10, "float"),
     "procurement_enabled": (None, None, "bool"),
     "procurement_per_day": (1, 100, "int"),
     "depart_steps": (0, 1000, "int"),
@@ -1218,12 +1281,13 @@ def _default_policies():
     return DEFAULTS
 
 
-def daily_use(rules, leak=1.0):
+def daily_use(rules, leak=1.0, extra=None):
     """Units per agent per day of each good in this game: what needs call for (each need split
-    over its goods by the catalog's plan) plus the inputs those goods take, down the layers.
+    over its goods by the catalog's plan), plus ``extra`` ({good: units}, e.g. capital goods that
+    replace worn plant), plus the inputs all those goods take, down the layers.
     ``leak``: extra weight on inputs people can also consume (see INPUT_LEAKAGE)."""
     active = rules.active_goods
-    units = {g: 0.0 for g in active}
+    units = {g: (extra or {}).get(g, 0.0) for g in active}
     for need in rules.consumer_needs:
         goods = rules.goods_for(need)
         plan = {g: BY_ID[g]["plan"] for g in goods if BY_ID[g]["plan"] > 0 and rules.need_of(g) == need}
@@ -1250,15 +1314,26 @@ def demand_sized_shares(rules):
     capacity that takes (at least MIN_DEFAULT_SHARES). Inactive industries get 0."""
     # An input people can also consume (grain, livestock, water) gets eaten directly too, which
     # would starve the industries made from it: it gets INPUT_LEAKAGE x the capacity they use.
-    units = daily_use(rules, INPUT_LEAKAGE)
-    shares = {}
-    for g in GOODS:
-        per_share = rules.asset_labor[g] * rules.productivity[g]
-        if g not in units or per_share <= 0 or g in OWN_USE_GOODS:
-            shares[g] = 0.0   # (banks come from starting_banks instead)
-        else:
-            least = CAPITAL_DEFAULT_SHARES if g in CAPITAL_GOODS else MIN_DEFAULT_SHARES
-            shares[g] = round(max(least, units[g] * SIZING_HEADROOM / per_share), 2)
+    # Plant wears out, so the capital goods that replace it (build_cost x depreciation of every
+    # industry's shares) are demand too, with the inputs they take; the industries this sizes need
+    # replacing in turn, so it is worked out a few times (it settles fast: capital industries are small).
+    year = 12 * rules.month_steps
+    replacement = {}
+    for _ in range(4):
+        units = daily_use(rules, INPUT_LEAKAGE, replacement)
+        shares = {}
+        for g in GOODS:
+            per_share = rules.asset_labor[g] * rules.productivity[g]
+            if g not in units or per_share <= 0 or g in OWN_USE_GOODS:
+                shares[g] = 0.0   # (banks come from starting_banks instead)
+            else:
+                least = CAPITAL_DEFAULT_SHARES if g in CAPITAL_GOODS else MIN_DEFAULT_SHARES
+                shares[g] = round(max(least, units[g] * SIZING_HEADROOM / per_share), 2)
+        replacement = {}
+        for g, held in shares.items():
+            for k, per in rules.build_cost.get(g, {}).items():
+                if rules.is_active(k):
+                    replacement[k] = replacement.get(k, 0.0) + held * rules.depreciation.get(g, 0.0) / year * per
     return shares
 
 

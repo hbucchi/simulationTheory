@@ -99,6 +99,9 @@ class Government:
         self.revenue_days = []      # taxes collected on each of the last 30 days
         self.rev_by_day = []        # {production, wage, profit} per day (last 30 days)
         self.spend_by_day = []      # {public_works, benefits, ...} per day (last 30 days)
+        self.committed_by_day = []  # committed spending per day (last 30 days; see committed_daily)
+        self.step_surplus = 0.0     # spent today by the leftover-cash rule
+        self.planning_rate = None   # policy rate firms price on (follows min_rate slowly; daily)
         self.approval = 0.5         # 0..1 government approval rating (foundation for elections)
         self.approval_breakdown = {"wellbeing": 0.5, "employment": 0.5, "inflation": 0.5, "taxes": 0.5}
         self.taylor_last = None     # the latest Taylor-rule decision and its inputs
@@ -166,8 +169,25 @@ class Government:
             raise KeyError(name)
         self._policy[name] = value
 
-    def effective_return(self, rules, good):
-        return max(rules.asset_return[good], self.min_rate)
+    def effective_return(self, rules, good, planned=False):
+        """Daily return investors require from ``good``'s business: the policy rate + the equity
+        premium (rules.required_return_premium, a year), or the asset's own asset_return if higher.
+        With the government off: the premium (or asset_return). ``planned``: the return firms build
+        into their prices, on the policy rate they plan on (see update_planning_rate)."""
+        premium = rules.required_return_premium
+        daily = (1 + premium) ** (1 / (12 * rules.month_steps)) - 1 if premium > 0 else 0.0
+        rate = self.planning_rate if planned and self.planning_rate is not None else self.min_rate
+        return max(rules.asset_return[good], rate + daily if self.enabled else daily)
+
+    def update_planning_rate(self, rules):
+        """Once a day: the policy rate firms plan their prices on closes 1 - 0.5^(1 / half-life) of
+        its gap to the actual rate (rules.cost_of_capital_half_life_days; 0 = at once). It starts at
+        the actual rate."""
+        half_life = rules.cost_of_capital_half_life_days
+        if self.planning_rate is None or half_life <= 0:
+            self.planning_rate = self.min_rate
+        else:
+            self.planning_rate += (1 - 0.5 ** (1 / half_life)) * (self.min_rate - self.planning_rate)
 
     # ---------- taxes ----------
 
@@ -179,9 +199,19 @@ class Government:
         del self.rev_by_day[:-30]
         self.spend_by_day.append(dict(self.step_spent))
         del self.spend_by_day[:-30]
+        # Committed spending of the day: everything but debt repaid and what the leftover-cash rule spent.
+        self.committed_by_day.append(max(0.0, sum(v for k, v in self.step_spent.items() if k != "debt_repaid")
+                                         - self.step_surplus))
+        del self.committed_by_day[:-30]
         self.step_revenue = {t: 0.0 for t in TAXES}
         self.step_spent = {k: 0.0 for k in SPENDING}
+        self.step_surplus = 0.0
         self.last_spent = 0.0
+
+    def committed_daily(self):
+        """Average daily committed spending over the last 30 days (interest, benefits, planned public
+        works, spending policies; not debt repayments or what the leftover-cash rule spent)."""
+        return sum(self.committed_by_day) / len(self.committed_by_day) if self.committed_by_day else 0.0
 
     def update_approval(self, world):
         """Compute government approval rating (0..1) from citizen wellbeing, employment,

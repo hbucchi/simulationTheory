@@ -18,7 +18,7 @@ def world(**rules):
 
 class BasePriceTests(unittest.TestCase):
     def test_base_price_is_cost_plus_margin_grossed_up_for_taxes(self):
-        w = world(tax_production=0.05, tax_profit=0.15, depreciation={g: 0 for g in GOODS})
+        w = world(tax_production=0.05, tax_profit=0.15, depreciation={g: 0 for g in GOODS}, cost_floor_margin=0.1)
         w.labor.wage = 100.0
         prices = w.current_prices()
         labour = 100.0 / w.productivity_now["water"]

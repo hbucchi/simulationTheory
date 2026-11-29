@@ -157,8 +157,11 @@ class LabourByLayerTests(unittest.TestCase):
         averages = [sum(v) / len(v) for _, v in sorted(per_unit.items())]
         self.assertEqual(averages, sorted(averages, reverse=True))           # falls layer by layer
         self.assertGreater(1 / rules.productivity["healthcare"], 1 / rules.productivity["software"])
-        self.assertEqual(rules.productivity["water"], 4.0)
-        self.assertEqual(rules.productivity["software"], 9.0)
+        from simulation.rules import LABOUR_INTENSITY
+        self.assertAlmostEqual(rules.productivity["water"], 4.0 / LABOUR_INTENSITY)       # catalog figure / labour intensity
+        self.assertAlmostEqual(rules.productivity["software"], 9.0 / LABOUR_INTENSITY)
+        # Output per asset share is the catalog's: labour intensity moves labour, not capital.
+        self.assertAlmostEqual(rules.asset_labor["water"] * rules.productivity["water"], 0.1 * 4.0)
 
 
 class NeedLevelTests(unittest.TestCase):

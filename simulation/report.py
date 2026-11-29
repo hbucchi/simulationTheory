@@ -192,9 +192,12 @@ def _ownership_counts(rows, cohort):
 class NationalAccounts:
     """GDP and price indexes over the last year (a year = 12 x month_steps steps).
 
-    - nominal GDP = goods produced over the last year x today's prices;
-    - real GDP = the same goods x the prices of a year ago (before a year has passed: of the
-      first step), so it moves only with quantities;
+    - nominal GDP = value added over the last year at today's prices: goods produced minus the
+      goods industries used up as inputs (so steel inside a machine counts once, not twice);
+      capital goods built into new plant and unsold stock are final output, so they count;
+    - real GDP = the same quantities x the prices of a year ago (before a year has passed: of the
+      first step), so it moves only with quantities (double deflation);
+    - gross output = everything produced x today's prices (inputs counted at every stage);
     - GDP deflator = 100 x nominal / real: how much prices of what is produced changed;
     - CPI: a chained monthly index, like statistics offices publish. The first ``warmup`` days
       are price discovery (markets finding their level from the starting prices) and are not
@@ -213,32 +216,38 @@ class NationalAccounts:
     def __init__(self):
         self.window = deque()
         self.made = {g: 0.0 for g in economy.GOODS}
-        self.used = {g: 0.0 for g in economy.GOODS}
+        self.used = {g: 0.0 for g in economy.GOODS}     # consumed (the CPI basket)
+        self.inputs = {g: 0.0 for g in economy.GOODS}   # used up by industries as inputs
         self.price_log = deque()
         self.steps = 0
         self.level_log = deque()      # chained CPI level on each day since the base day (a year + 1 kept)
         self.link_prices = None       # prices at the start of the current month's link
         self.link_level = 100.0
 
-    def update(self, produced, consumed, prices, year, month=30, warmup=0):
+    def update(self, produced, consumed, prices, year, month=30, warmup=0, inputs=None):
         self.steps += 1
-        self.window.append((produced, consumed))
+        inputs = inputs or {}
+        self.window.append((produced, consumed, inputs))
         for g in economy.GOODS:
             self.made[g] += produced[g]
             self.used[g] += consumed[g]
+            self.inputs[g] += inputs.get(g, 0.0)
         while len(self.window) > year:
-            old_p, old_c = self.window.popleft()
+            old_p, old_c, old_i = self.window.popleft()
             for g in economy.GOODS:
                 self.made[g] -= old_p[g]
                 self.used[g] -= old_c[g]
+                self.inputs[g] -= old_i.get(g, 0.0)
         measured = self.steps > warmup
         if measured:
             self.price_log.append({g: prices[g] for g in economy.GOODS})
             while len(self.price_log) > year + 1:
                 self.price_log.popleft()
         then = self.price_log[0] if self.price_log else prices
-        nominal = sum(self.made[g] * prices[g] for g in economy.GOODS)
-        real = sum(self.made[g] * then[g] for g in economy.GOODS)
+        net = {g: self.made[g] - self.inputs[g] for g in economy.GOODS}      # final output
+        nominal = sum(net[g] * prices[g] for g in economy.GOODS)
+        real = sum(net[g] * then[g] for g in economy.GOODS)
+        gross = sum(self.made[g] * prices[g] for g in economy.GOODS)
         level = 100.0
         if measured:
             if self.link_prices is None:                       # the base day
@@ -264,7 +273,7 @@ class NationalAccounts:
             policy = (level / 100.0) ** (year / days) - 1
         else:
             policy = None
-        return {"gdp_nominal": nominal, "gdp_real": real,
+        return {"gdp_nominal": nominal, "gdp_real": real, "gross_output": gross,
                 "deflator": 100 * nominal / real if real > 0 else 100.0,
                 "cpi": level, "inflation": headline, "inflation_annualised": annualised,
                 "inflation_policy": policy, "cpi_days": days,
@@ -303,8 +312,9 @@ class Recorder:
         sources = {k: sum(f["sources"].get(k, 0.0) for f in flows) for k in INCOME_SOURCES}
         output_value = sum(produced[g] * prices[g] for g in economy.GOODS)
         consumed = {g: sum(f["consumed"].get(g, 0) for f in flows) for g in economy.GOODS}
+        inputs = {g: sum(f["used"].get(g, 0) for f in flows) for g in economy.GOODS}
         accounts = self.national.update(produced, consumed, prices, world.year_steps(), world.rules.month_steps,
-                                        world.rules.cpi_warmup_days)
+                                        world.rules.cpi_warmup_days, inputs)
         worked = sum(1 for a in agents if a.labor_sold > 1e-9 or min(a.capacity_now, a.labor_need) > 1e-9)
         offering = sum(1 for a in agents if a.offered > 1e-9)
         self.history.append({
@@ -349,7 +359,12 @@ class Recorder:
             "deaths_health": sc["deaths_health"],
             "produced": produced,
             "consumed": {g: sum(f["consumed"].get(g, 0) for f in flows) for g in economy.GOODS},
-            "used": {g: sum(f["used"].get(g, 0) for f in flows) for g in economy.GOODS},   # as industry inputs
+            "used": inputs,   # as industry inputs
+            # compensation of employees: pay for labour before salary tax (private + public)
+            "compensation": sum(f.get("pay_gross", 0.0) for f in flows),
+            "tax_production": world.government.step_revenue.get("production", 0.0),
+            # capital goods built into new plant (gross fixed capital formation: final demand, not inputs)
+            "invested": {g: sum(f.get("invested", {}).get(g, 0) for f in flows) for g in economy.GOODS},
             "expired": {g: sum(f["expired"].get(g, 0) for f in flows) for g in economy.GOODS},
             # Labour: capacity (after efficiency), used on assets (own + hired), hired by the
             # government, unused (nobody bought it), and the wage.
@@ -383,8 +398,8 @@ class Recorder:
 
 
 def new_flow():
-    return {"income": 0.0, "sources": {}, "produced": {}, "consumed": {}, "used": {}, "expired": {}, "labor_made": 0.0,
-            "labor_used": 0.0}
+    return {"income": 0.0, "sources": {}, "produced": {}, "consumed": {}, "used": {}, "invested": {}, "expired": {},
+            "labor_made": 0.0, "labor_used": 0.0}
 
 
 def _average(snapshots):
@@ -426,6 +441,7 @@ def build_report(world, window=None):
         "produced": {g: sum(s["produced"][g] for s in history) for g in economy.GOODS},
         "consumed": {g: sum(s["consumed"][g] for s in history) for g in economy.GOODS},
         "used": {g: sum(s.get("used", {}).get(g, 0) for s in history) for g in economy.GOODS},
+        "invested": {g: sum(s.get("invested", {}).get(g, 0) for s in history) for g in economy.GOODS},
         "expired": {g: sum(s.get("expired", {}).get(g, 0) for s in history) for g in economy.GOODS},
         "labor_made": sum(s["labor_made"] for s in history),
         "labor_used": sum(s["labor_used"] for s in history),

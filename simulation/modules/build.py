@@ -58,8 +58,9 @@ class Build(Module):
     Only industries whose capital goods are for sale right now (and not claimed by other projects)
     count, so slow capital industries pace how much gets built. If the best q is at least
     rules.build_min_q, building beats buying, so it starts a project
-    for as many shares as it can afford (at most MAX_PROJECT_SHARES) and works out the whole
-    units of each capital good it needs.
+    for as many shares as it can afford (at most MAX_PROJECT_SHARES, more for risk takers) and the
+    capital goods on offer can build (available_shares), and works out the whole units of each
+    capital good it needs.
 
     With a project: it goes out to buy the capital goods (economy.project_shortfall drives
     Navigate's "building" activity; it keeps them and won't sell them). As soon as it holds
@@ -86,7 +87,7 @@ class Build(Module):
         for good, q, cost in ranked_builds(world, prices, world.step_asset_prices()):
             if good not in agent.assets or not self.available(good, world, agent):
                 continue
-            shares = min(MAX_PROJECT_SHARES, agent.company_cash / cost)
+            shares = min(MAX_PROJECT_SHARES, agent.company_cash / cost, self.available_shares(good, world, agent))
             if shares < MIN_PROJECT_SHARES:
                 return False
             economy.draw_company_cash(agent, shares * cost)
@@ -132,6 +133,8 @@ class Build(Module):
         # and only when the asset earns more than the loan costs.
         appetite = agent.personality.get("risk_appetite", 0.0)
         most = MAX_PROJECT_SHARES * (1 + ENTREPRENEUR_SCALE * appetite)
+        # No bigger than the capital goods on offer now (the rest would wait on slow capital industries).
+        most = min(most, self.available_shares(best, world, agent))
         wanted = most * best_cost
         borrowed = 0.0
         if (budget < wanted and appetite >= BORROW_APPETITE and banking.available(world)
@@ -149,16 +152,24 @@ class Build(Module):
                   f"needs {economy.describe(need)}" + (f", {borrowed:.2f} of it borrowed" if borrowed else ""))
 
     @staticmethod
-    def available(good, world, agent):
-        """Can the capital goods for one share of ``good`` be bought now? Other agents together
-        have at least that much to spare (spare_table: worked out once per step) and no other
-        project already claims it. Capital goods are slow to make, so this paces building."""
+    def available_shares(good, world, agent):
+        """How many shares of ``good`` the capital goods on offer now could build: what other agents
+        together have to spare (spare_table: worked out once per step) plus what the agent holds,
+        less what other projects already claim, for the scarcest capital good it needs. Capital goods
+        are slow to make, so this paces building."""
         claimed = claimed_capital_goods(world)
+        most = math.inf
         for k, units in world.rules.build_cost[good].items():
+            if units <= 0:
+                continue
             on_offer = world.spare_total(k) - world.spare_table.get(k, {}).get(agent, 0)
-            if on_offer + agent.inventory.count(k) - claimed.get(k, 0) < units:
-                return False
-        return True
+            most = min(most, max(0.0, on_offer + agent.inventory.count(k) - claimed.get(k, 0)) / units)
+        return most
+
+    @staticmethod
+    def available(good, world, agent):
+        """Can the capital goods for the smallest project (MIN_PROJECT_SHARES of ``good``) be bought now?"""
+        return Build.available_shares(good, world, agent) >= MIN_PROJECT_SHARES
 
     def progress(self, agent, world):
         project = agent.project
@@ -171,6 +182,7 @@ class Build(Module):
         for k, units in project["need"].items():
             if units:
                 agent.inventory.remove(k, units)
+                agent.flow["invested"][k] = agent.flow["invested"].get(k, 0) + units
         good, shares = project["good"], project["shares"]
         agent.assets[good] = agent.assets.get(good, 0) + shares
         world.assets_built[good] = world.assets_built.get(good, 0) + shares

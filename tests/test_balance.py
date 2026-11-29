@@ -56,7 +56,7 @@ class StartingStockTests(unittest.TestCase):
 
 class PriceFloorTests(unittest.TestCase):
     def test_every_good_covers_its_full_unit_cost(self):
-        w = World(seed=2, rules=Rules.from_dict({"agents": 40, "price_mode": "scarcity"}))   # (the floor of that model)
+        w = World(seed=2, rules=Rules.from_dict({"agents": 40, "price_mode": "scarcity", "cost_floor_margin": 0.1}))   # (the floor of that model)
         w.spawn_random_agents()
         for _ in range(30):
             w.step()
@@ -80,20 +80,24 @@ class RiskAppetiteTests(unittest.TestCase):
         from simulation.modules.build import Build
         results = {}
         for appetite in (0.0, 1.0):
+            # (a 10% margin: grain earns more than the loan costs)
             w = World(seed=1, rules=Rules.from_dict({"assets": NO_ASSETS, "starting_banks": 0, "min_investment": 10,
-                                                     "bank_min_capital": 100, "max_loan_to_value": 10}))
+                                                     "bank_min_capital": 100, "max_loan_to_value": 10,
+                                                     "cost_floor_margin": 0.1}))
             banker = w.create_agent(needs=CALM, money=1000, assets={"banking": 1}, inventory={"banking": 10000})
             w.banking.step(w)
             w.banking.banks[0].reserves += 1e6
             w.banking._central_bank(w, w.banking.banks[0])   # meet the reserve requirement first
-            agent = w.create_agent(needs=CALM, money=5000, risk_appetite=appetite, assets={"water": 1})
+            agent = w.create_agent(needs=CALM, money=8000, risk_appetite=appetite)   # (savings above its budget, below the project)
             w._step_cache = {"seekers": {}, "builds": [("grain", 5.0, 1000.0)]}
-            original = Build.__dict__["available"]
+            # (as many capital goods on offer as any project wants)
+            original = Build.__dict__["available"], Build.__dict__["available_shares"]
             Build.available = staticmethod(lambda good, world, a: True)
+            Build.available_shares = staticmethod(lambda good, world, a: float("inf"))
             try:
                 Build().plan(agent, w)
             finally:
-                Build.available = original
+                Build.available, Build.available_shares = original
             results[appetite] = agent.project
         self.assertIsNotNone(results[1.0])
         self.assertEqual(results[0.0]["borrowed"], 0)

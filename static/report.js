@@ -302,8 +302,8 @@ function renderReport(r) {
           `per day · ${fmt.money(t.gov_money)} created · ${fmt.num(t.labor_gov, 1)} labour hired`),
     ]),
     kpiSection("National accounts (last year)", [
-      KPI("Nominal GDP", stock(p => p.gdp_nominal), fmt.money, "rel", "up", "goods made in the last year × today's prices"),
-      KPI("Real GDP", stock(p => p.gdp_real), fmt.money, "rel", "up", "the same goods × prices a year ago"),
+      KPI("Nominal GDP", stock(p => p.gdp_nominal), fmt.money, "rel", "up", "value added in the last year (goods made − goods used up as inputs) × today's prices"),
+      KPI("Real GDP", stock(p => p.gdp_real), fmt.money, "rel", "up", "the same quantities × prices a year ago"),
       KPI("GDP deflator", stock(p => p.deflator), (v) => fmt.num(v, 1), "rel", null, "100 × nominal ÷ real"),
       KPI("Consumer prices (CPI)", stock(p => p.cpi), (v) => fmt.num(v, 1), "rel", null, "chained monthly index: 100 = the base day, after price discovery"),
       KPI("Inflation", stock(p => p.inflation), pct, "pp", null, "CPI change over 12 months (or since the base day in the first year)"),

@@ -65,13 +65,21 @@ const SETUP_SECTIONS = [
   ], hint: "Pick a smaller economy for a simpler (and faster) game: fewer layers, or leave out single industries. " +
       "Every industry the game keeps still needs all the inputs of its recipe, so leaving one out also leaves out what " +
       "is made from it. Each good is checked against every agent each day, so fewer industries also run faster." },
-  { title: "Prices", hint: "Relative prices follow scarcity: total money ÷ total units × (1 − share of that resource). " +
-      "The price level follows the quantity theory of money, M × V = P × Y: all prices are scaled so a year of what " +
-      "people consume costs the money supply × velocity. With velocity 4 money changes hands 4 times a year, so an " +
-      "average agent's cash lasts about 3 months. Fixed: the prices below.", fields: [
+  { title: "Prices", hint: "Cost rule (default): base price = (inputs + labour per unit at the wage + the cost of the " +
+      "capital that makes it) × (1 + margin) ÷ (1 − production tax), then × the markup that market power allows and × an " +
+      "inventory factor (unsold stock vs a target number of days of sales), never below the variable cost (inputs + " +
+      "labour). Scarcity rule (older): total money ÷ total units × (1 − share of that resource), scaled by the quantity " +
+      "theory of money, M × V = P × Y. Fixed: the prices below.", why: [["cost_of_capital", "Why prices include capital"], ["shutdown", "Why no sales below cost"], ["markup", "Why markups follow market power"]], fields: [
     { path: "price_mode", label: "Price rule", kind: "choice", full: true,
-      options: [["cost", "Cost + margin, × demand and inventory"], ["scarcity", "Scarcity (older formula)"], ["fixed", "Fixed prices"]] },
+      options: [["cost", "Cost + margin, × market power and inventory"], ["scarcity", "Scarcity (older formula)"], ["fixed", "Fixed prices"]] },
     { path: "cost_floor_margin", label: "Margin over cost (base price)", kind: "float", min: 0, max: 10, step: 0.01 },
+    { path: "variable_cost_floor", label: "Shutdown rule: never sell below variable cost (inputs + labour)", kind: "bool", full: true,
+      enabledWhen: v => v.price_mode === "cost" },
+    { path: "markup_rule", label: "Markup", kind: "choice", full: true, enabledWhen: v => v.price_mode === "cost",
+      options: [["cournot", "Market power: Cournot markup from the number of producers"],
+                ["headcount", "Shop pressure: buyers vs sellers (older rule)"]] },
+    { path: "market_elasticity", label: "Price elasticity of demand (Cournot markup = 1 ÷ (1 − 1 ÷ (producers × this)))",
+      kind: "float", min: 1.01, max: 100, step: 0.5, enabledWhen: v => v.price_mode === "cost" && v.markup_rule === "cournot" },
     { path: "stock_target_days", label: "Inventory target (days of sales)", kind: "float", min: 0.1, step: 5,
       enabledWhen: v => v.price_mode === "cost" },
     { path: "stock_adjust_speed", label: "Prices move with inventory by up to (share a day)", kind: "float", min: 0, max: 1, step: 0.01,
@@ -167,9 +175,12 @@ const SETUP_SECTIONS = [
     { path: "sleep_recovery", label: "Sleep recovery", kind: "spread", min: 0, max: 1, step: 0.01 },
   ]},
   { title: "Trading", hint: "A buyer buys its need × a random multiplier between these two (stocking up), " +
-      "limited by what the seller can spare and what the buyer can pay.", fields: [
+      "limited by what the seller can spare and what the buyer can pay. Beyond the trading radius goods are delivered " +
+      "at a transport premium.", why: [["delivery", "Why delivery"]], fields: [
     { path: "purchase_min", label: "Buy at least ×", kind: "float", min: 1, max: 10, step: 0.1 },
     { path: "purchase_max", label: "Buy at most ×", kind: "float", min: 1, max: 10, step: 0.1 },
+    { path: "delivery_cost", label: "Delivery beyond the trading radius: price + this share per 100 px (0 = no delivery)",
+      kind: "float", min: 0, max: 10, step: 0.01, full: true },
   ]},
   { title: "Stock band", hint: "Agents keep between the floor and the cap of each resource: above the cap they go " +
       "out to sell the surplus (to make money for assets); below the floor they go out to buy back up to the cap.", fields: [
@@ -255,9 +266,14 @@ const SETUP_SECTIONS = [
   { title: "Assets, productivity and investment", hint: "Each good has its own asset. One asset share employs up to " +
       "“jobs per asset” labour per day; each unit of labour makes “productivity” units of the good, and productivity grows " +
       "over time (per-industry numbers are in the Industry catalog). Output = productivity × min(labour, shares × jobs " +
-      "per asset). The only assets are the starting ones; they " +
-      "change hands between agents. Asset price = output per day × good price ÷ return. Agents invest spare cash in assets " +
-      "of what they lack, buying from owners short of cash or holding more than the stock cap of that good.", fields: [
+      "per asset). New shares are built from capital goods (Industry catalog: “new asset share costs”). A share is worth " +
+      "its yearly profit ÷ (required return + its wear), where the required return is the central bank's rate + the " +
+      "equity premium below. Agents invest spare cash in existing firms or build new ones where they are worth more than " +
+      "they cost (Tobin's q).", why: [["asset_value", "What a business is worth"], ["cost_of_capital", "The cost of capital"], ["calibration", "How much labour and capital"]], fields: [
+    { path: "required_return_premium", label: "Equity premium: owners require the policy rate + (a year)", kind: "float",
+      min: 0, max: 1, step: 0.01 },
+    { path: "cost_of_capital_half_life_days", label: "Prices follow a change in the required return: half the gap closes in (days; 0 = at once)",
+      kind: "float", min: 0, max: 100000, step: 30 },
     { path: "productivity_growth_steps", label: "Productivity grows every (days)", kind: "int", min: 1, max: 100000 },
     { path: "liquidity_units", label: "Keep cash for (units of each)", kind: "float", min: 0, step: 1,
       enabledWhen: v => v.investing_enabled },
@@ -613,6 +629,12 @@ function buildSetupForm() {
     const hint = document.createElement("p");
     hint.className = "section-hint";
     hint.textContent = section.hint;
+    // "Why does this rule exist?" buttons (explained on click, see app.js).
+    for (const [rule, text] of section.why || []) {
+      const btn = Object.assign(document.createElement("button"), { type: "button", className: "why-rule", textContent: text });
+      btn.dataset.rule = rule;
+      hint.append(" ", btn);
+    }
     const grid = document.createElement("div");
     const isModules = section.fields.some(f => f.module);
     grid.className = isModules ? "module-cards" : (section.wide && section.fields.some(f => f.kind === "spread") ? "spread-list" : "setup-fields");
@@ -1140,7 +1162,8 @@ function resolvePreview(values) {
         for (const f of SETUP_FIELDS) if (f.path.startsWith("assets.")) fillSpread(f, getPath(resolved.rules, f.path));
       }
       renderPreview({ ...values, ...Object.fromEntries(window.CATALOG.modules.map(m => [m.rule, resolved.rules[m.rule]])),
-                      assets: resolved.rules.assets, inventory: resolved.rules.inventory }, null, resolved.module_notes);
+                      assets: resolved.rules.assets, inventory: resolved.rules.inventory,
+                      depreciation: resolved.rules.depreciation }, null, resolved.module_notes);
     } catch (err) {
       if (seq === resolveSeq) renderPreview(null, err.message);
     }
@@ -1240,7 +1263,12 @@ function renderPreview(r, error, moduleNotes = []) {
          `(up to 3× if it falls faster), spending at most ${(r.stockpile_budget * 100).toFixed(0)}% of their money per trade.`);
   }
 
-  if (r.demand_pricing_enabled) {
+  if (r.demand_pricing_enabled && r.price_mode === "cost" && r.markup_rule === "cournot") {
+    // Cournot markup 1 / (1 - 1 / (n x e)), capped at 3x (economy.cournot_markup).
+    const markup = (n) => { const gap = 1 - 1 / (n * r.market_elasticity); return gap > 1 / 3 ? Math.min(3, 1 / gap) : 3; };
+    line(`Market power: at a demand elasticity of ${r.market_elasticity}, one producer prices at ×${markup(1).toFixed(2)} its ` +
+         `cost, three equal producers ×${markup(3).toFixed(2)}, ten ×${markup(10).toFixed(2)}.`);
+  } else if (r.demand_pricing_enabled) {
     const clamp = (v) => Math.min(Math.max(v, r.price_floor), r.price_cap);
     const e = active.reduce((sum, x) => sum + r.price_elasticity[x], 0) / active.length;
     const w = active.reduce((sum, x) => sum + r.concentration_weight[x], 0) / active.length;
@@ -1251,7 +1279,15 @@ function renderPreview(r, error, moduleNotes = []) {
          (r.unit_markup ? `, and the 5th unit in one deal costs ×${((1 + r.unit_markup) ** 4).toFixed(2)} the first.` : "."));
   }
 
-  {
+  if (r.price_mode === "cost") {
+    // Valuation as in World.asset_prices: profit / (required return + wear); the required return is
+    // the policy rate + the equity premium, or the asset's own return if higher.
+    const premium = r.required_return_premium;
+    line(`One whole asset makes ${range(active.map(x => +perShare(x).toFixed(2)))} units/day when fully staffed. It is ` +
+         `worth its profit ÷ (the policy rate + a ${(premium * 100).toFixed(0)}% equity premium + its wear of ` +
+         `${range(active.map(x => +(r.depreciation[x] * 100).toFixed(0)))}% a year), and prices include that cost of capital ` +
+         `(changes reach prices with a half-life of ${r.cost_of_capital_half_life_days} days).`);
+  } else {
     // Starting prices as in the "Starting prices" line below.
     const units = stock.reduce((a, b) => a + b, 0);
     const startPrices = RESOURCES.map((x, i) => r.price_mode === "fixed" ? r.fixed_prices[x]
@@ -1259,10 +1295,14 @@ function renderPreview(r, error, moduleNotes = []) {
     const values = active.map(x => perShare(x) * startPrices[RESOURCES.indexOf(x)] / r.asset_return[x]);
     line(`One whole asset makes ${range(active.map(x => +perShare(x).toFixed(2)))} units/day when fully staffed and ` +
          `costs about ${usd(Math.min(...values))}–${usd(Math.max(...values))} at starting prices (before wages).`);
+  }
+  {
     const held = active.reduce((sum, x) => sum + avg(r.assets[x]), 0);
-    line(`Assets: ${held.toFixed(2)} shares per agent on average. No new assets are ever made` +
-         (held ? "; they only change hands between agents." : ", and with none to start nothing can be made."),
-         held ? "" : "short");
+    line(`Assets: ${held.toFixed(2)} shares per agent on average. ` +
+         (r.building_enabled ? "New ones are built from capital goods where they are worth more than they cost."
+          : held ? "No new assets are ever made; they only change hands between agents."
+          : "No new assets are ever made, and with none to start nothing can be made."),
+         held || r.building_enabled ? "" : "short");
   }
 
   // Starting wage: labour share x what one unit of labour makes at starting prices (or the fixed wage).

@@ -3,7 +3,7 @@ import unittest
 from simulation import World, economy
 from simulation.catalog import CAPITAL_GOODS
 from simulation.modules import Build
-from simulation.rules import GOODS, Rules
+from simulation.rules import CAPITAL_INTENSITY, GOODS, Rules
 from tests.classic import CALM
 
 NO_STOCK = {g: 0 for g in GOODS}
@@ -19,8 +19,10 @@ class CapitalIndustryTests(unittest.TestCase):
     def test_capital_goods_and_build_costs(self):
         rules = Rules()
         self.assertEqual(set(CAPITAL_GOODS), {"machinery", "construction"})
-        self.assertEqual(rules.build_cost["grain"], {"machinery": 2.0, "construction": 1.0})
-        self.assertEqual(rules.build_cost["software"], {"construction": 2.0, "electronics": 3.0})
+        # The catalog's capital goods per share x the capital intensity (capital about 3 years of output).
+        k = CAPITAL_INTENSITY
+        self.assertEqual(rules.build_cost["grain"], {"machinery": 2.0 * k, "construction": 1.0 * k})
+        self.assertEqual(rules.build_cost["software"], {"construction": 2.0 * k, "electronics": 3.0 * k})
         self.assertEqual(Rules.from_dict({"build_cost": {"food": {"machinery": 5}}}).build_cost["food"], {"machinery": 5})
         with self.assertRaises(ValueError):
             Rules.from_dict({"build_cost": {"food": {"gold": 1}}})

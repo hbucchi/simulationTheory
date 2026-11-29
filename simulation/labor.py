@@ -237,7 +237,7 @@ class LaborMarket:
                     tax = gov.tax("wage", pay)
                     gov.collect("wage", tax)
                     worker.money += pay - tax
-                    economy.earn(worker, pay - tax, "wages")
+                    economy.earn(worker, pay - tax, "wages", gross=pay)
                     paid += pay
                 if owed - pay > 1e-9:
                     self.payroll[(e, w)] = owed - pay
@@ -460,7 +460,7 @@ class LaborMarket:
                 if pay > 0:
                     emp.money -= pay
                     wrk.money += pay
-                    economy.earn(wrk, pay, "wages")
+                    economy.earn(wrk, pay, "wages", gross=pay)
                     emp.flow["wages_paid"] = emp.flow.get("wages_paid", 0.0) + pay
                     stats["severance_paid"] += pay
                     self.severance_total += pay
@@ -553,10 +553,10 @@ class LaborMarket:
         (government.surplus_* shares of it, in order: repay debt, public works, transfers); the
         rest stays in the treasury. Only cash already there is used: nothing is borrowed or created."""
         gov = world.government
-        # Only cash above a reserve (surplus_reserve_days of average spending) counts as left over.
-        days = gov.spend_by_day[-30:]
-        daily = (sum(sum(v for k, v in d.items() if k != "debt_repaid") for d in days) / len(days)) if days else 0.0
-        reserve = world.rules.surplus_reserve_days * daily
+        # Only cash above a reserve (surplus_reserve_days of average committed spending: not what
+        # this rule itself spent, or the reserve would feed on its own spending) counts as left over.
+        reserve = world.rules.surplus_reserve_days * gov.committed_daily()
+        start = gov.treasury
         spare = lambda: max(0.0, gov.treasury - reserve)
         if spare() <= 1e-6:
             return
@@ -568,6 +568,8 @@ class LaborMarket:
         works = spare() * min(1.0, max(0.0, gov.surplus_public_works))
         if works > 1e-6:
             stats["gov_hired"] += self._public_works(world, offers, remaining, math.inf, stats, budget=works)
+        gov.step_surplus += max(0.0, start - gov.treasury)       # (repayments and public works so far)
+        start = gov.treasury
         transfers = spare() * min(1.0, max(0.0, gov.surplus_transfers))
         if transfers > 1e-6 and world.agents:
             each = transfers / len(world.agents)
@@ -577,6 +579,7 @@ class LaborMarket:
             gov.treasury -= transfers
             gov.spent["transfers"] += transfers
             gov.step_spent["transfers"] += transfers
+            gov.step_surplus += transfers
 
     @staticmethod
     def _public_works(world, offers, remaining, wanted, stats, budget=math.inf):
@@ -599,7 +602,7 @@ class LaborMarket:
             tax = gov.tax("wage", pay)
             gov.collect("wage", tax)
             worker.money += pay - tax
-            economy.earn(worker, pay - tax, "government")
+            economy.earn(worker, pay - tax, "government", gross=pay)
             worker.labor_sold += units
             worker.employers["Government"] = worker.employers.get("Government", 0) + units
             remaining[worker] -= units
@@ -638,8 +641,16 @@ class LaborMarket:
         home = (rate * min(skill(a, good, rules), rules.subsistence_skill_cap) * autonomous_factor(a, rules, good)
                 * rules.relief(good, need))
         net_wage = self.wage * (1 - world.government.tax_wage)
-        per_dollar = max((rules.relief(g, need) / prices[g] for g in rules.goods_for(need)
-                          if prices.get(g, 0) > 0), default=0.0)
+        # What a wage actually buys: the goods for this need someone has to spare, at the price this
+        # agent would pay (with delivery beyond the trade radius). Nothing on sale: a wage can't
+        # buy it today, so fetching it is worth more.
+        per_dollar = 0.0
+        for g in rules.goods_for(need):
+            sellers = world.spare_table.get(g, {}) if world.spare_table else {}
+            if prices.get(g, 0) <= 0 or not any(s is not a for s in sellers):
+                continue
+            factor = min(world.delivery_factor(a, s) for s in sellers if s is not a)
+            per_dollar = max(per_dollar, rules.relief(g, need) / (prices[g] * factor))
         return home, net_wage * per_dollar, good
 
     @staticmethod
@@ -728,7 +739,7 @@ class LaborMarket:
             if tax:
                 gov.collect("wage", tax)
             worker.money += pay - tax
-            economy.earn(worker, pay - tax, "wages")
+            economy.earn(worker, pay - tax, "wages", gross=pay)
         worker.labor_sold += units
         worker.employers[employer.name] = worker.employers.get(employer.name, 0) + units
         if good is not None:

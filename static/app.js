@@ -1446,6 +1446,37 @@ function renderLabourBreakdown() {
     Object.assign(document.createElement("div"), { className: "kpi-label", textContent: "What takes labour away" }), list);
 }
 
+// ---------- Model health (dashboard): stylized facts graded against real economies ----------
+function healthValue(row, v) {
+  if (v === null || v === undefined) return "—";
+  if (row.unit === "pct") return `${(v * 100).toFixed(Math.abs(v) < 0.1 ? 1 : 0)}%`;
+  if (row.unit === "x") return `${v.toFixed(1)}×`;
+  return v.toFixed(1);
+}
+function renderHealth() {
+  const box = $("dash-health"), counts = $("health-counts");
+  const h = state.health;
+  if (!box || !h) return;
+  if (!h.ready) {
+    box.replaceChildren(Object.assign(document.createElement("p"), { className: "card-sub",
+      textContent: `Measured once there are 30 days of history (${h.days} so far).` }));
+    counts.replaceChildren();
+    return;
+  }
+  const word = { green: "realistic", amber: "unusual", red: "unrealistic" };
+  box.replaceChildren(...h.rows.map(r => {
+    const row = Object.assign(document.createElement("div"), { className: `health-row ${r.grade || "none"}` });
+    const range = r.unit === "num" ? `${r.green[0]}–${r.green[1]}` : `${healthValue(r, r.green[0])}–${healthValue(r, r.green[1])}`;
+    row.title = r.why;
+    row.innerHTML = `<span class="health-chip">${r.grade ? word[r.grade] : "not yet"}</span>` +
+      `<span class="health-label">${r.label}<small>real economies: ${range}</small></span>` +
+      `<b class="mono">${healthValue(r, r.value)}</b>`;
+    return row;
+  }));
+  counts.replaceChildren(...["green", "amber", "red"].map(g => Object.assign(document.createElement("span"),
+    { className: `health-count ${g}`, textContent: `${h.counts[g]} ${word[g]}` })));
+}
+
 // ---------- "Why?" explanations of headline numbers ----------
 async function openExplain(metric, kind = "metric") {
   const dlg = $("explain-dialog");
@@ -1537,6 +1568,7 @@ function renderDashboard() {
                                                null, null, "debt"));
   if (g?.enabled) tiles.push(kpiTile("Approval", `${Math.round((g.approval || 0) * 100)}%`, "of the government", null, null, "approval"));
   ui.dashKpis.replaceChildren(...tiles);
+  renderHealth();
   renderLabourBreakdown();
 
   // Trend lines (as recorded while playing).

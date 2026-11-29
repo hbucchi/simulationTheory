@@ -309,6 +309,80 @@ RULES = {
                "inflation persistent. A credible central bank anchors expectations near its target.",
         "setting": "Products → pricing: half-life, credibility, wage indexation.",
     },
+    "cost_of_capital": {
+        "title": "Prices include the cost of capital",
+        "what": "A firm's normal price covers its inputs, the labour per unit at the wage, and the cost of the plant "
+                "that makes it: what a share of plant costs to build × (its yearly wear + the return owners require) "
+                "÷ a year of that share's output at full capacity. The required return is the central bank's rate "
+                "+ an equity premium (6% a year). Firms plan on a rate that follows the actual one slowly (half the "
+                "gap closes in a year), then add a normal margin and the production tax.",
+        "why": "In real economies capital is about three years of output, and its owners expect a return (the "
+               "'user cost of capital', Hall and Jorgenson 1967). Without it in prices, factories cost almost nothing "
+               "next to what they made and earned 50–700% a year. A rate rise lowers what firms are worth (and so "
+               "building) at once, and reaches prices only slowly, as with real 'normal-cost' pricing.",
+        "setting": "Setup → Assets, productivity and investment: equity premium, cost-of-capital half-life.",
+    },
+    "asset_value": {
+        "title": "What a business is worth (Tobin's q)",
+        "what": "One asset share is worth its yearly profit at full capacity (output × (price − inputs) − wages) "
+                "÷ (required return + its depreciation rate). Investors build new capacity where q = value ÷ "
+                "build cost is above 1, and buy existing firms when they earn more than the safe rate.",
+        "why": "A plant that wears out is a shrinking stream of profits, so it is discounted at the required return "
+               "plus its wear. Where competition is fierce, q is near 1 and building stops; market power, scarcity "
+               "or lower rates push q up and capital flows in (Tobin 1969).",
+        "setting": "Setup → Assets, productivity and investment: equity premium, smallest q to build.",
+    },
+    "markup": {
+        "title": "Market power sets the markup",
+        "what": "Each day an industry's price over cost moves toward the Cournot markup 1 ÷ (1 − 1 ÷ (n × e)), where n "
+                "is the effective number of producers (1 ÷ the Herfindahl index of who owns its capacity) and e the "
+                "price elasticity of demand (3). One producer: × 1.5; five equal ones: × 1.07; many: × 1.",
+        "why": "Markups in real markets rise with concentration (antitrust agencies use the same Herfindahl index). "
+               "The earlier rule counted buyers against sellers in the shop, which pushed every price to its cap.",
+        "setting": "Setup → Market dynamics: markup rule, market elasticity.",
+    },
+    "shutdown": {
+        "title": "No sales below variable cost",
+        "what": "However much stock is unsold, a posted price never falls below the good's variable cost: its inputs "
+                "+ the labour per unit at the wage (with production tax). Clearance sales of goods about to expire and "
+                "owners short of cash still sell below it.",
+        "why": "In the short run a firm keeps selling as long as the price covers its variable costs; below that it "
+               "stops producing and holds its stock instead (the textbook shutdown rule). Without it machinery sold at "
+               "a fifth of what it cost to make, which made capital look almost worthless.",
+        "setting": "Setup → Prices: shutdown rule.",
+    },
+    "calibration": {
+        "title": "How much labour and capital each industry uses",
+        "what": "Each unit of output takes 3× the catalog's labour and each share of plant employs 3× its jobs, so "
+                "output per share is unchanged (labour intensity 3). Building a share takes 10× the catalog's capital "
+                "goods (capital intensity 10). Starting industries are sized for twice what people consume plus the "
+                "capital goods that replace worn plant.",
+        "why": "Set so the economy looks like a real one: meeting everyone's needs takes most of the workforce, wages "
+               "are about 55–70% of value added, and capital is about three years of output (K/Y ≈ 3), earning about "
+               "5–10% a year.",
+        "setting": "Setup → Industry catalog (jobs per asset, units per labour, new asset share costs).",
+    },
+    "delivery": {
+        "title": "Delivery beyond the trading radius",
+        "what": "A buyer can order from a seller beyond the trading radius; the price rises by the delivery cost (5%) "
+                "for every 100 px beyond it. Within the radius, the shop price.",
+        "why": "Real goods travel: distant buyers pay transport, so remote places pay more but are not cut off. "
+               "Before, workers far from any well died of thirst with money in their pockets.",
+        "setting": "Setup → World: trading radius; Trading: delivery cost.",
+    },
+    "health": {
+        "title": "Model health: measured like a statistics office",
+        "what": "Over the last 90 days: GDP is value added (goods made − goods used up as inputs, so steel inside "
+                "a machine counts once); the labour share is pay before salary tax ÷ GDP; capital is every asset share "
+                "× what building one costs today; the net return is (GDP − pay − production taxes − depreciation) ÷ "
+                "capital, a year; investment is capital goods built into new plant ÷ GDP. Unemployment (ILO), "
+                "deprivation and the real wage are the report's indicators; inflation is over 12 months.",
+        "why": "A simulation that explains real life has to reproduce the facts every real economy shows (Kaldor's "
+               "stylized facts): wages about 55–65% of GDP, capital about three years of output earning 5–10%, "
+               "investment about a fifth of GDP. When a fact turns red, the economy (or a policy) has gone somewhere "
+               "no real economy goes: a lesson in itself, or a sign the setup needs changing.",
+        "setting": "Dashboard → Model health (hover a row for its source).",
+    },
     "cpi": {
         "title": "Measuring inflation",
         "what": "The first weeks are price discovery and don't count. After that a chained monthly index (100 = the "

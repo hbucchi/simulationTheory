@@ -126,10 +126,14 @@ class Navigate(Module):
         radius = world.rules.trade_radius
         if activity in ("sourcing", "building") and radius > 0:
             radius = math.inf               # firms buy inputs and materials from anywhere
-        if (activity in REMOTE_TRADES and radius > 0 and agent.distance_to(partner) <= radius
-                and not world.in_cooldown(agent, partner)):
-            # Within the trading radius: buy (or sell) without walking there, like a shop or an
-            # order with delivery.
-            world.interact(agent, partner)
-            return
+        if activity in REMOTE_TRADES and radius > 0 and not world.in_cooldown(agent, partner):
+            if agent.distance_to(partner) <= radius:
+                # Within the trading radius: buy (or sell) without walking there, like a shop.
+                world.interact(agent, partner)
+                return
+            delivery = world.delivery_factor(agent, partner)
+            if delivery < math.inf:
+                # Beyond it: delivered, at a transport premium (see rules.delivery_cost).
+                world.interact(agent, partner, delivery=delivery)
+                return
         agent.move_towards(partner.x, partner.y, world)  # partner's position right now

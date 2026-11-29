@@ -76,12 +76,14 @@ class RetainedEarningsTests(unittest.TestCase):
         a = w.create_agent(needs=CALM, money=0, assets={"water": 1})
         a.company_cash = 5000
         w._step_cache = {"seekers": {}, "builds": [("grain", 9.0, 400.0), ("water", 2.0, 400.0)]}
-        original = Build.__dict__["available"]
+        # (as many capital goods on offer as any project wants)
+        original = Build.__dict__["available"], Build.__dict__["available_shares"]
         Build.available = staticmethod(lambda good, world, agent: True)
+        Build.available_shares = staticmethod(lambda good, world, agent: float("inf"))
         try:
             Build().plan(a, w)
         finally:
-            Build.available = original
+            Build.available, Build.available_shares = original
         self.assertEqual(a.project["good"], "water")       # its own industry, not the better grain
         self.assertAlmostEqual(a.project["reinvested"], 400.0)
         self.assertAlmostEqual(a.company_cash, 4600.0)
