@@ -226,6 +226,16 @@ def _mortgages(world):
 # ---------- Why a rule exists: short explanations shown on click ----------
 
 RULES = {
+    "investment_function": {
+        "title": "How fast industries can grow (an investment function)",
+        "what": "With an adjustment cost φ, an industry's plant may grow a year by its depreciation rate + (q − 1) ÷ φ "
+                "(at most a cap): the further a share's value is above its cost, the faster it is built. Off by default.",
+        "why": "Real firms invest gradually (Tobin 1969, Hayashi 1982): building takes planning, and doing it faster "
+               "costs more. It is how interest rates reach investment: a higher rate lowers q in every industry. In this "
+               "economy investment is still limited mainly by the capital goods made, so the effect of rates is weak "
+               "(a 10% rate cut investment 4–24% vs 0% on two seeds); it is a setting to explore, not yet the default.",
+        "setting": "Setup → Industries and layers: investment adjustment, fastest growth a year.",
+    },
     "matching": {
         "title": "Job search and matching",
         "what": "A worker hired by a firm keeps the job: about 2% of jobs end each month, and a worker the employer has "

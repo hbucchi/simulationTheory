@@ -29,6 +29,40 @@ def claimed_capital_goods(world):
     return claimed
 
 
+# An industry with no or very little plant can still grow as if it had this many shares (entry).
+ENTRY_SHARES = 1.0
+
+
+def build_room(world, good, q):
+    """Shares of ``good``'s industry that projects may still start now (rules.investment_adjustment):
+    the industry's shares x (depreciation + max(0, q - 1) / adjustment), a year (at most
+    investment_max_year), accrued daily up to a month's worth in world.build_room. inf when off."""
+    r = world.rules
+    if r.investment_adjustment <= 0:
+        return math.inf
+    cache = world._step_cache
+    totals = cache.get("industry_shares") if cache else None
+    if totals is None:
+        totals = {}
+        for a in world.agents:
+            for g, s in a.assets.items():
+                totals[g] = totals.get(g, 0.0) + s
+        if cache is not None:
+            cache["industry_shares"] = totals
+    year = world.year_steps()
+    rate = min(r.investment_max_year, r.depreciation.get(good, 0.0) + max(0.0, q - 1) / r.investment_adjustment)
+    daily = max(totals.get(good, 0.0), ENTRY_SHARES) * rate / year
+    room, last = world.build_room.get(good, (daily * r.month_steps, world.tick))   # (starts with a month's)
+    room = min(daily * r.month_steps, room + daily * max(0, world.tick - last))
+    world.build_room[good] = (room, world.tick)
+    return room
+
+
+def use_build_room(world, good, shares):
+    room, tick = world.build_room.get(good, (0.0, world.tick))
+    world.build_room[good] = (max(0.0, room - shares), tick)
+
+
 def credit_rate(world):
     """Share of what new plant costs the treasury refunds (government.investment_credit; 0 when off)."""
     gov = world.government
@@ -117,9 +151,11 @@ class Build(Module):
         for good, q, cost in ranked_builds(world, prices, world.step_asset_prices()):
             if good not in agent.assets or not self.available(good, world, agent):
                 continue
-            shares = min(MAX_PROJECT_SHARES, agent.company_cash / cost, self.available_shares(good, world, agent))
+            shares = min(MAX_PROJECT_SHARES, agent.company_cash / cost, self.available_shares(good, world, agent),
+                         build_room(world, good, q))
             if shares < MIN_PROJECT_SHARES:
-                return False
+                continue          # (not enough capital goods on offer, or room to grow, here: try the next)
+            use_build_room(world, good, shares)
             economy.draw_company_cash(agent, shares * cost)
             need = {k: math.ceil(round(units * shares, 9)) for k, units in rules.build_cost[good].items()}
             agent.project = {"good": good, "shares": round(shares, 4), "need": need, "started": world.tick,
@@ -151,7 +187,7 @@ class Build(Module):
         for good, best_q, best_cost in ranked_builds(world, prices, asset_prices):
             if good == "banking" and not owns_bank and spare - best_cost * MIN_PROJECT_SHARES < banking.min_capital:
                 continue
-            if self.available(good, world, agent):
+            if self.available(good, world, agent) and build_room(world, good, best_q) >= MIN_PROJECT_SHARES:
                 best = good
                 break
         if best is None:
@@ -165,7 +201,7 @@ class Build(Module):
         appetite = agent.personality.get("risk_appetite", 0.0)
         most = MAX_PROJECT_SHARES * (1 + ENTREPRENEUR_SCALE * appetite)
         # No bigger than the capital goods on offer now (the rest would wait on slow capital industries).
-        most = min(most, self.available_shares(best, world, agent))
+        most = min(most, self.available_shares(best, world, agent), build_room(world, best, best_q))
         wanted = most * best_cost
         borrowed = 0.0
         if (budget < wanted and appetite >= BORROW_APPETITE and banking.available(world)
@@ -175,6 +211,7 @@ class Build(Module):
         shares = min(most, (budget + borrowed) / best_cost)
         if shares < MIN_PROJECT_SHARES:
             return
+        use_build_room(world, best, shares)
         banking.cash_up(agent, cash_needed(agent, prices, rules) + shares * best_cost)
         need = {k: math.ceil(round(units * shares, 9)) for k, units in rules.build_cost[best].items()}
         agent.project = {"good": best, "shares": round(shares, 4), "need": need, "started": world.tick,

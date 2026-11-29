@@ -326,6 +326,16 @@ class Rules:
     building_enabled: bool = True
     build_cost: dict = field(default_factory=lambda: {g: default_build_capital(g, _DEFAULT_LAYERS[g]) for g in GOODS})
     build_min_q: float = 1.0
+    # Investment function (Tobin's q with adjustment costs, Hayashi 1982): each industry's capacity may
+    # grow, a year, by its depreciation rate + (q - 1) / investment_adjustment (at most
+    # investment_max_year), so the higher q, the faster it is built, and a rate rise that lowers q slows
+    # building everywhere, not only where q falls below 1. The room accrues daily (at most a month's)
+    # and projects draw on it. 0 = no limit (anyone with cash builds the best q at once): the default
+    # for now, because investment here is limited by the capital goods made, not by the cost of
+    # finance: with 10 and 12% a year, a 10% policy rate cut investment 4-24% vs 0% on two seeds
+    # (docs/matching-2026-11-29), not yet a robust transmission.
+    investment_adjustment: float = 0.0
+    investment_max_year: float = 0.12
     project_steps: int = 300
     # Expiry: a unit of good g is thrown away shelf_life[g] steps after it was made (0 = never).
     expiry_enabled: bool = True
@@ -1192,6 +1202,8 @@ LIMITS = {
     "building_enabled": (None, None, "bool"),
     "build_cost": (None, None, "build_cost"),
     "build_min_q": (0, 100, "float"),
+    "investment_adjustment": (0, 1000, "float"),
+    "investment_max_year": (0, 10, "float"),
     "project_steps": (1, 100000, "int"),
     "layer_bonus": (0, 10, "float"),
     "effects": (None, None, "effects"),

@@ -12,7 +12,9 @@ FIXED = {"price_mode": "fixed", "demand_pricing_enabled": False}
 
 
 def world_with(**rules):
-    return World(seed=1, rules=Rules.from_dict({"assets": NO_ASSETS, "selling_enabled": False, **FIXED, **rules}))
+    # (no investment function: these tests build in empty industries, which it would let grow only slowly)
+    return World(seed=1, rules=Rules.from_dict({"assets": NO_ASSETS, "selling_enabled": False, **FIXED,
+                                                "investment_adjustment": 0, **rules}))
 
 
 class CapitalIndustryTests(unittest.TestCase):

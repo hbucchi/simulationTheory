@@ -67,7 +67,7 @@ class OpeningTests(unittest.TestCase):
 
     def test_a_new_bank_needs_the_founders_capital_on_top_of_the_plant(self):
         from simulation.modules.build import Build
-        w = bank_world(investing_enabled=True, bank_min_capital=1e9)
+        w = bank_world(investing_enabled=True, bank_min_capital=1e9, investment_adjustment=0)
         agent = w.create_agent(needs=CALM, money=50000)
         w._step_cache = {"seekers": {}}
         w._step_cache["builds"] = [("banking", 5.0, 400.0)]

@@ -257,9 +257,13 @@ const SETUP_SECTIONS = [
       "A unit relieves its need by base relief × fit × (1 + layer bonus × (layer − 1)), so deeper layers address needs " +
       "better. Every unit is thrown away once it is older than its shelf life. New industry capacity is built from capital " +
       "goods (machinery, construction), which are made very slowly, so building takes time.",
-    why: [["produce_to_demand", "Producing to demand: the paradox of thrift"]], fields: [
+    why: [["produce_to_demand", "Producing to demand: the paradox of thrift"], ["investment_function", "How fast industries can grow"]], fields: [
     { path: "build_min_q", label: "Build when an asset is worth ≥ (× its cost)", kind: "float", min: 0, step: 0.1,
       enabledWhen: v => v.building_enabled },
+    { path: "investment_adjustment", label: "Investment function: adjustment cost φ (growth a year = wear + (q − 1) ÷ φ; 0 = no limit)",
+      kind: "float", min: 0, max: 1000, step: 1, full: true, enabledWhen: v => v.building_enabled },
+    { path: "investment_max_year", label: "… fastest an industry can grow (share a year)", kind: "float", min: 0, max: 10, step: 0.01,
+      enabledWhen: v => v.building_enabled && v.investment_adjustment > 0 },
     { path: "project_steps", label: "Drop unfinished projects after (days)", kind: "int", min: 1,
       enabledWhen: v => v.building_enabled },
     { path: "layer_bonus", label: "Extra relief per layer (0.5 = +50%)", kind: "float", min: 0, max: 10, step: 0.1 },

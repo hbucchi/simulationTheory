@@ -72,7 +72,7 @@ class RetainedEarningsTests(unittest.TestCase):
         self.assertEqual((a.company_cash, a.money), (0, 300))
 
     def test_retained_earnings_build_more_of_its_own_industry(self):
-        w = world(investing_enabled=True, min_investment=100)
+        w = world(investing_enabled=True, min_investment=100, investment_adjustment=0)
         a = w.create_agent(needs=CALM, money=0, assets={"water": 1})
         a.company_cash = 5000
         w._step_cache = {"seekers": {}, "builds": [("grain", 9.0, 400.0), ("water", 2.0, 400.0)]}

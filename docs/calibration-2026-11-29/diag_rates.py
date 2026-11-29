@@ -42,7 +42,7 @@ def run(args):
 
 if __name__ == "__main__":
     days, rate, seeds = int(sys.argv[1]), float(sys.argv[2]), [int(s) for s in sys.argv[3:]]
-    extra = {}
+    extra = json.loads(__import__("os").environ.get("EXTRA", "{}"))
     with mp.Pool(min(4, len(seeds))) as pool:
         for r in pool.map(run, [(s, days, rate, extra) for s in seeds]):
             print(json.dumps(r))

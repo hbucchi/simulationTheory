@@ -83,7 +83,7 @@ class RiskAppetiteTests(unittest.TestCase):
             # (a 10% margin: grain earns more than the loan costs)
             w = World(seed=1, rules=Rules.from_dict({"assets": NO_ASSETS, "starting_banks": 0, "min_investment": 10,
                                                      "bank_min_capital": 100, "max_loan_to_value": 10,
-                                                     "cost_floor_margin": 0.1}))
+                                                     "cost_floor_margin": 0.1, "investment_adjustment": 0}))
             banker = w.create_agent(needs=CALM, money=1000, assets={"banking": 1}, inventory={"banking": 10000})
             w.banking.step(w)
             w.banking.banks[0].reserves += 1e6

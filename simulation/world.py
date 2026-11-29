@@ -115,6 +115,7 @@ class World:
         self.market_flows = {}       # good -> (sales a day, sales a day for stock targets, capacity a day)
         self.settled_at = 0          # the day players took over (see settle)
         self.infrastructure = 0.0    # public works labour built into infrastructure (see update_infrastructure)
+        self.build_room = {}         # good -> (shares projects may still start, tick) (modules/build.py: build_room)
         self.infra_factor = 1.0      # the productivity boost it gives now
         self._dep_prices = None      # yesterday's prices: what assets are worth for depreciation
         # Concentration of each resource's available (sellable) supply: 0 even, 1 one holder.

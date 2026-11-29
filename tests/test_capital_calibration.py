@@ -125,6 +125,34 @@ class ProduceToDemandTests(unittest.TestCase):
         self.assertEqual(economy.input_target(owner, "electricity", rules), math.ceil(round(cap * per * days, 9)))
 
 
+class InvestmentFunctionTests(unittest.TestCase):
+    def test_room_to_build_grows_with_q_and_accrues_daily(self):
+        from simulation.modules.build import ENTRY_SHARES, build_room, use_build_room
+        w = world(investment_adjustment=6, investment_max_year=0.5)
+        owner = w.create_agent(needs=CALM, money=0, assets={"grain": 100}, inventory=EMPTY)
+        r = w.rules
+        year = w.year_steps()
+        dep = r.depreciation["grain"]
+        w._step_cache = {}
+        low = build_room(w, "grain", 1.0)                        # q = 1: replace wear only
+        self.assertAlmostEqual(low, 100 * dep / year * r.month_steps)      # starts with a month's room
+        w.build_room.clear()
+        w._step_cache = {}
+        high = build_room(w, "grain", 1.6)                       # q = 1.6: wear + 0.6 / adjustment
+        self.assertAlmostEqual(high, 100 * (dep + 0.6 / r.investment_adjustment) / year * r.month_steps)
+        use_build_room(w, "grain", high)
+        self.assertAlmostEqual(build_room(w, "grain", 1.6), 0.0)   # used up today
+        w.tick += 1
+        self.assertAlmostEqual(build_room(w, "grain", 1.6), 100 * (dep + 0.6 / r.investment_adjustment) / year)
+        w.tick += 10_000
+        self.assertAlmostEqual(build_room(w, "grain", 1.6), high)  # at most a month's
+        w._step_cache = {}
+        w.build_room.clear()
+        self.assertAlmostEqual(build_room(w, "food", 1.0), ENTRY_SHARES * r.depreciation["food"] / year * r.month_steps)
+        w.rules.investment_adjustment = 0
+        self.assertEqual(build_room(w, "grain", 1.0), float("inf"))
+
+
 class ProjectSizeTests(unittest.TestCase):
     def test_projects_are_sized_to_the_capital_goods_on_offer(self):
         w = world(investing_enabled=True)
