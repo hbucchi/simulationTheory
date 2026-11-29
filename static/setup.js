@@ -40,6 +40,7 @@ const ESSENTIALS = {
   surplus_public_works: "What share of leftover tax money hires idle workers for public works.",
   public_works_output: "What those public workers produce: services for people in need, infrastructure, or nothing.",
   starting_banks: "Banks at the start: they take deposits and lend. 0 = an economy without banks.",
+  job_matching_enabled: "On: jobs last, and people who lose one take weeks to find another (a natural unemployment rate of a few percent). Off: anyone can be hired any day.",
 };
 // Layer of a good under the default recipes (used to group fields; the game's own layers follow its recipes).
 function catalogLayer(g, inputs = Object.fromEntries(GOODS.map(x => [x, CATALOG_INFO[x].inputs])), seen = new Set()) {
@@ -156,10 +157,19 @@ const SETUP_SECTIONS = [
     { path: "homeless_shelter_rate", label: "Homeless: shelter grows per day", kind: "float", min: 0, max: 1, step: 0.005,
       enabledWhen: v => v.housing_enabled },
   ]},
-  { title: "Labour market", hint: "Base wage = labour share × value one unit of labour makes. The wage then follows " +
+  { title: "Labour market", why: [["matching", "Why job search takes time"], ["phillips", "Why wages move"]], hint: "Base wage = labour share × value one unit of labour makes. The wage then follows " +
       "labour wanted ÷ capacity offered (labour elasticity in Market dynamics). Agents offer more and ask less when they " +
       "need a job more; healthy agents ask more.", fields: [
     { path: "labor_share", label: "Labour share of output value (first day's wage)", kind: "float", min: 0, max: 1, step: 0.05 },
+    { path: "job_matching_enabled", label: "Job search and matching: jobs last; job seekers take time to find one", kind: "bool", full: true },
+    { path: "job_separation_month", label: "… jobs that end each month (share)", kind: "float", min: 0, max: 1, step: 0.005,
+      enabledWhen: v => v.job_matching_enabled },
+    { path: "job_finding_month", label: "… job seekers who find a job in a month with one vacancy per seeker", kind: "float", min: 0.01, max: 5, step: 0.05,
+      enabledWhen: v => v.job_matching_enabled },
+    { path: "job_finding_max_month", label: "… at most, however many vacancies (share a month)", kind: "float", min: 0.01, max: 1, step: 0.05,
+      enabledWhen: v => v.job_matching_enabled },
+    { path: "layoff_days", label: "… laid off after this many days without work from the employer", kind: "int", min: 1, max: 3600,
+      enabledWhen: v => v.job_matching_enabled },
     { path: "wage_rule", label: "How wages move", kind: "choice", full: true,
       options: [["phillips", "Phillips curve: with the labour gap, bounded, slow to fall"], ["accelerating", "Accelerating (older rule, can spiral)"]] },
     { path: "phillips_slope", label: "Phillips slope (wage growth a year at full shortage)", kind: "float", min: 0, max: 5, step: 0.01,

@@ -351,10 +351,14 @@ def _service(world, p, people, limit, offers, remaining, stats):
         return 0.0
     # Labour wanted: enough to bring everyone's need down to the target level.
     wanted = sum(max(0.0, getattr(x, p.need) - world.rules.target_level) for x in people) / per_labor
+    from .labor import GOV_EMPLOYER, can_hire_public
+    matched, kept = getattr(world.labor, "_matched", None), getattr(world.labor, "_kept", set())
     spent, hired = 0.0, 0.0
     for worker in offers:
         if hired >= wanted - 1e-9 or spent >= limit - 1e-9:
             break
+        if not can_hire_public(worker, matched, kept):
+            continue
         units = min(remaining[worker], wanted - hired)
         if worker.asking_wage > 0:
             units = min(units, (limit - spent) / worker.asking_wage)
@@ -372,6 +376,12 @@ def _service(world, p, people, limit, offers, remaining, stats):
         worker.employers["Government"] = worker.employers.get("Government", 0) + units
         remaining[worker] -= units
         gov.labor_bought += units
+        if matched is not None:
+            if worker.employer_id is None:
+                worker.employer_id = GOV_EMPLOYER
+            if worker.employer_id == GOV_EMPLOYER:
+                worker.idle_days = 0
+                kept.add(worker)
         if stats is not None:
             stats["gov_hired"] += units
         hired += units

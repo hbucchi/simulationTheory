@@ -1475,9 +1475,13 @@ function renderLabourBreakdown() {
     list.append(row);
   }
   const sick = L.workers_sick ? ` · ${L.workers_sick} too ill or sick` : "";
+  const search = state.rules?.job_matching_enabled
+    ? ` Job search: ${L.job_seekers ?? 0} people looking, ${(L.vacancies ?? 0).toFixed(1)} units of vacancies ` +
+      `(tightness ${(L.tightness ?? 0).toFixed(2)}); a job seeker finds a job with a ${((L.job_finding_month ?? 0) * 100).toFixed(0)}% chance a month.`
+    : "";
   box.replaceChildren(
     Object.assign(document.createElement("p"), { className: "card-sub",
-      textContent: `${full.toFixed(1)} units of labour a day at full health${sick}. Lost labour is what unmet needs take away.` }),
+      textContent: `${full.toFixed(1)} units of labour a day at full health${sick}. Lost labour is what unmet needs take away.${search}` }),
     bar, legend,
     Object.assign(document.createElement("div"), { className: "kpi-label", textContent: "What takes labour away" }), list);
 }

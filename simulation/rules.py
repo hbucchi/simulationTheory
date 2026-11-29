@@ -145,6 +145,21 @@ class Rules:
     #   wage_speed_max a month), which can spiral without bound.
     wage_rule: str = "phillips"
     phillips_slope: float = 0.08
+    # Job search and matching (Diamond-Mortensen-Pissarides). A worker hired by a firm keeps that job
+    # (it works only for that employer) until the job ends: a share job_separation_month of jobs end
+    # each month (quits, closures), and a worker its employer hasn't needed for layoff_days days in a
+    # row is laid off (firms keep staff through short dips: labour hoarding). A job
+    # seeker finds a job on a given day with the chance that makes job_finding_month x sqrt(tightness)
+    # a month (at most job_finding_max_month), tightness = vacancies (labour employers can pay for beyond their own
+    # workers) / labour job seekers offer: jobs take time to find, more so when vacancies are few.
+    # Unemployment then settles near separations / (separations + job finding), and with the Phillips
+    # curve the wage reads tightness: (vacancies - job seekers) / the larger. Off: a daily spot market
+    # (whoever offers labour is hired the same day if anyone can pay).
+    job_matching_enabled: bool = True
+    job_separation_month: float = 0.02
+    job_finding_month: float = 0.35
+    job_finding_max_month: float = 0.5      # (even very tight markets: about 50% a month, US 2022)
+    layoff_days: int = 30
     wage_down_rigidity: float = 0.7
     wage_growth_cap: float = 0.25
     # Specialization (labour module): working in an industry builds experience there. A worker's
@@ -1089,6 +1104,11 @@ LIMITS = {
     "wage_down_speed": (0, 1, "float"),
     "wage_speed_max": (0, 10, "float"),
     "wage_rule": (("phillips", "accelerating"), None, "choice"),
+    "job_matching_enabled": (None, None, "bool"),
+    "job_separation_month": (0, 1, "float"),
+    "job_finding_month": (0.01, 5, "float"),
+    "layoff_days": (1, 3600, "int"),
+    "job_finding_max_month": (0.01, 1, "float"),
     "phillips_slope": (0, 5, "float"),
     "wage_down_rigidity": (0, 1, "float"),
     "wage_growth_cap": (0, 10, "float"),

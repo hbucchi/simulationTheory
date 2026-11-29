@@ -43,6 +43,21 @@ from .policies import deliver_public_services
 from .rules import NEEDS as NEEDS_FOR_WELLBEING
 from .rules import Rules as _Rules
 
+# Job matching: the employer id of public jobs (public works, public services).
+GOV_EMPLOYER = -1
+
+
+def can_hire_public(worker, matched, kept=()):
+    """Can the government hire this worker today? Always without job matching. With it: its own public
+    workers, job seekers who found a job today, and workers whose own employer had no work for them
+    today (a day's public work: they keep their job)."""
+    if matched is None:
+        return True
+    if worker.employer_id is None:
+        return worker in matched
+    return worker.employer_id == GOV_EMPLOYER or worker not in kept
+
+
 # What each good relieves in the full catalog (for subsistence goods missing from a game).
 _FULL = _Rules.from_dict({"housing_enabled": False})
 CATALOG_NEED = {g: _FULL.need_of(g) for g in _FULL.active_goods}
@@ -252,7 +267,10 @@ class LaborMarket:
         return {"capacity": 0.0, "own_use": 0.0, "offered": 0.0, "wanted": 0.0, "hired": 0.0,
                 "wanted_full": 0.0, "job_capacity": 0.0, "jobs_funded": 0.0,
                 "gov_hired": 0.0, "benefits": 0.0, "subsistence": 0.0,
-                "subsistence_agents": 0, "subsistence_units": 0.0, "chose_autonomy": 0, "unused": 0.0, "withheld": 0.0, "idle": 0.0, "hires": 0, "workers_hired": 0, "base_wage": 0.0, "pressure": 1.0}
+                "subsistence_agents": 0, "subsistence_units": 0.0, "chose_autonomy": 0, "unused": 0.0, "withheld": 0.0, "idle": 0.0, "hires": 0, "workers_hired": 0, "base_wage": 0.0, "pressure": 1.0,
+                # job matching: jobs ended, workers laid off, job seekers hired, and the market's tightness
+                "separations": 0, "layoffs": 0, "new_hires": 0, "job_moves": 0, "vacancies": 0.0, "seeking": 0.0, "job_seekers": 0,
+                "tightness": 0.0, "job_finding_month": 0.0, "found_job": 0}
 
     def base_wage(self, world, prices, jobs):
         """labor_share x value added by one unit of labour (output minus the inputs it used),
@@ -365,6 +383,10 @@ class LaborMarket:
                 / ref_wage if ref_wage > 0 else 0.0)
             for e in employers)
         stats["jobs_funded"] = stats["own_use"] + stats["wanted"]
+        # Job search and matching: who keeps a job, who loses one, which job seekers find one today.
+        matched = self.match_workers(world, offers, stats) if rules.job_matching_enabled else None
+        kept = set()      # (job matching) workers who worked for their employer today
+        self._matched, self._kept = matched, kept     # (public jobs hire through the same matching)
 
         # Market wage.
         pressure = economy.demand_pressure(stats["wanted"], stats["offered"], economy.LABOR, rules)
@@ -379,6 +401,10 @@ class LaborMarket:
             # Wage Phillips curve (see rules.wage_rule): yearly growth = indexation x expected
             # inflation + slope x labour-market gap, slower downward, within the cap.
             gap = (stats["wanted"] - stats["offered"]) / max(stats["offered"], stats["wanted"], 1e-9)
+            if matched is not None:
+                # With job matching the wage reads tightness: vacancies against job seekers.
+                v, u = stats["vacancies"], stats["seeking"]
+                gap = (v - u) / max(v, u, 1e-9)
             gap = max(-1.0, min(1.0, gap))
             pull = rules.phillips_slope * (gap if gap > 0 else gap * (1 - rules.wage_down_rigidity))
             expected = world.expected_inflation if rules.expectations_enabled else 0.0
@@ -449,6 +475,9 @@ class LaborMarket:
                 if units > 1e-9:
                     self._hire(emp, wrk, units, c["wage"], stats, world.government,
                                self.payroll if period > 1 else None, effective=units * s, good=c["good"])
+                    if matched is not None:
+                        wrk.employer_id = emp.id
+                        kept.add(wrk)
                     remaining[wrk] = max(0.0, rem_worker - units)
                     still_contracts.append(c)
                     continue
@@ -478,6 +507,7 @@ class LaborMarket:
         if rules.labor_priority == "value":
             employers.sort(key=lambda e: world.labor_value(e, prices), reverse=True)
         min_contract = world.government.min_contract_days
+        books = []            # [employer, labour still wanted, budget, good, workers by cost per unit of work]
         for employer in employers:
             want = employer.labor_need - employer.labor_available
             need = cash_needed(employer, prices, rules)
@@ -495,6 +525,10 @@ class LaborMarket:
             # (asking wage / skill), so experienced workers are hired first.
             pool = offers if not rules.specialization_enabled or good is None else sorted(
                 offers, key=lambda w: w.asking_wage / skill(w, good, rules))
+            books.append([employer, want, budget, good, pool])
+
+        def hire_from(book, pool):
+            employer, want, budget, good, _ = book
             for worker in pool:
                 if want <= 1e-9 or budget <= 1e-9:
                     break
@@ -507,6 +541,15 @@ class LaborMarket:
                     continue
                 self._hire(employer, worker, units, worker.asking_wage, stats, world.government,
                            self.payroll if period > 1 else None, effective=units * s, good=good)
+                if matched is not None:
+                    if worker.employer_id is None:
+                        stats["new_hires"] += 1
+                    elif worker.employer_id != employer.id and worker not in kept:
+                        stats["job_moves"] += 1       # its own employer didn't need it today: it moves
+                    if worker.employer_id is None or worker not in kept or worker.employer_id == employer.id:
+                        worker.employer_id = employer.id
+                    worker.idle_days = 0
+                    kept.add(worker)
                 remaining[worker] -= units
                 want -= units * s
                 budget -= units * worker.asking_wage
@@ -515,7 +558,36 @@ class LaborMarket:
                         "employer_id": employer.id, "worker_id": worker.id, "units": units,
                         "wage": worker.asking_wage, "good": good, "end_tick": world.tick + min_contract,
                     })
+            book[1], book[2] = want, budget
 
+        if matched is None:
+            for book in books:
+                hire_from(book, book[4])
+        else:
+            # Job matching: every employer first uses its own workers; then, if it still needs labour, it
+            # hires job seekers who found a job today, or workers with a job elsewhere that their own
+            # employer didn't need today (they move: job-to-job), or the spare time of busy ones.
+            for book in books:
+                hire_from(book, [w for w in book[4] if w.employer_id == book[0].id])
+            # Vacancies: what employers still want (and can pay for) once their own workers are used:
+            # the jobs they would fill from outside (read by tomorrow's matching).
+            self.last_vacancies = sum(max(0.0, min(b[1], b[2] / ref_wage if ref_wage > 0 else b[1])) for b in books)
+            for book in books:
+                hire_from(book, [w for w in book[4] if (w.employer_id is None and w in matched)
+                                 or (w.employer_id is not None and w.employer_id != book[0].id)])
+
+        if matched is not None:
+            # A worker its employer hasn't needed for layoff_days days in a row is laid off and searches again.
+            for w in offers:
+                if w.employer_id is None:
+                    continue
+                if w in kept:
+                    w.idle_days = 0
+                    continue
+                w.idle_days = getattr(w, "idle_days", 0) + 1
+                if w.idle_days >= rules.layoff_days:
+                    w.employer_id, w.idle_days = None, 0
+                    stats["layoffs"] += 1
         # Government spending (wage subsidy, public works, then unemployment benefits; see government.py).
         gov = world.government
         if gov.enabled and gov.wage_subsidy > 0:
@@ -598,9 +670,12 @@ class LaborMarket:
         the people most in need (policies.deliver_public_services). Returns the units hired."""
         gov = world.government
         hired = 0.0
+        matched, kept = getattr(world.labor, "_matched", None), getattr(world.labor, "_kept", set())
         for worker in offers:
             if wanted - hired <= 1e-9 or budget <= 1e-9:
                 break
+            if not can_hire_public(worker, matched, kept):
+                continue
             units = min(remaining[worker], wanted - hired)
             if worker.asking_wage > 0:
                 units = min(units, budget / worker.asking_wage)
@@ -618,6 +693,12 @@ class LaborMarket:
             remaining[worker] -= units
             hired += units
             gov.labor_bought += units
+            if matched is not None:
+                if worker.employer_id is None:
+                    worker.employer_id = GOV_EMPLOYER          # a job seeker takes a public job
+                if worker.employer_id == GOV_EMPLOYER:
+                    worker.idle_days = 0
+                    kept.add(worker)
         if hired > 1e-9 and gov.public_works_output == "services":
             for need, relief in deliver_public_services(world, hired).items():
                 gov.step_services[need] = gov.step_services.get(need, 0.0) + relief
@@ -739,6 +820,45 @@ class LaborMarket:
             worker.money += pay
             economy.earn(worker, pay, "benefits")
         stats["benefits"] = total * scale
+
+    def match_workers(self, world, offers, stats):
+        """Job search and matching (rules.job_matching_enabled; see rules.py). Separations first: a
+        share of jobs ends each month (and a job whose employer is gone ends). Then tightness =
+        vacancies (labour employers wanted and could pay for beyond their own workers, yesterday)
+        / labour job seekers offer, and each job seeker finds a job today with the daily chance that
+        makes job_finding_month x sqrt(tightness) a month (at most job_finding_max_month). Public jobs
+        (public works, public services) are jobs like any other: held by GOV_EMPLOYER. Returns the job
+        seekers who found one (they may be hired today, by a firm or the government)."""
+        rules = world.rules
+        rng = world.streams["jobs"]
+        month = max(1, rules.month_steps)
+        quit_day = 1 - (1 - rules.job_separation_month) ** (1 / month)
+        attached = 0.0
+        for w in offers:
+            if w.employer_id is None:
+                continue
+            boss = world.agent_by_id(w.employer_id) if w.employer_id != GOV_EMPLOYER else world.government
+            gone = boss is None or (boss is not world.government and boss not in world.alive)
+            if gone or rng.random() < quit_day:
+                w.employer_id = None
+                stats["separations"] += 1
+            else:
+                attached += w.offered
+        seekers = [w for w in offers if w.employer_id is None]
+        seeking = sum(w.offered for w in seekers)
+        # Vacancies: labour employers wanted beyond their own workers yesterday (see clear).
+        vacancies = max(0.0, getattr(self, "last_vacancies", stats["wanted"] - attached))
+        tightness = vacancies / seeking if seeking > 1e-9 else (10.0 if vacancies > 0 else 0.0)
+        monthly = min(rules.job_finding_max_month, rules.job_finding_month * math.sqrt(tightness))
+        daily = 1 - (1 - monthly) ** (1 / month)
+        if not getattr(self, "jobs_started", False):
+            # Day 1: the economy starts with people in jobs (no one has had to search yet).
+            found, self.jobs_started = set(seekers), True
+        else:
+            found = {w for w in seekers if rng.random() < daily}
+        stats.update(vacancies=vacancies, seeking=seeking, job_seekers=len(seekers), tightness=tightness,
+                     job_finding_month=monthly, found_job=len(found))
+        return found
 
     @staticmethod
     def _wage_subsidy(world, stats):

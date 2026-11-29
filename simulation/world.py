@@ -50,7 +50,7 @@ class World:
     # changing what one stream draws never shifts the others, so two worlds can share every
     # random draw but one (common random numbers), e.g. same people, different map.
     STREAMS = ("money", "inventory", "assets", "owners", "positions", "traits", "personality",
-               "homes", "luck", "shocks", "run")
+               "homes", "luck", "shocks", "run", "jobs")
 
     def __init__(self, width=1024, height=1024, seed=None, rules=None, stream_seeds=None):
         self.width = width

@@ -46,6 +46,7 @@ CLASSIC = {
     "interest_saving_elasticity": 0,
     "surplus_repay_debt": 0, "surplus_public_works": 0,
     "job_choice_enabled": False, "subsistence_skill_cap": 10, "produce_to_demand": False,
+    "job_matching_enabled": False,
     "free_leisure_relief": 0, "depression_days": 0, "health_recovery": 0, "surplus_reserve_days": 0,
     # assets valued at a fixed 1% a day (the policy rate only as a floor), no equity premium
     "asset_return": {g: 0.01 for g in GOODS}, "required_return_premium": 0,

@@ -226,6 +226,19 @@ def _mortgages(world):
 # ---------- Why a rule exists: short explanations shown on click ----------
 
 RULES = {
+    "matching": {
+        "title": "Job search and matching",
+        "what": "A worker hired by a firm keeps the job: about 2% of jobs end each month, and a worker the employer has "
+                "had no work for in 30 days is laid off. A job seeker finds a job with a chance that rises with tightness "
+                "(vacancies per job seeker): 35% a month × √tightness, at most 50%. A worker whose employer has no work "
+                "today can work elsewhere (and move there); public jobs go through the same search. The wage follows "
+                "tightness: (vacancies − job seekers) ÷ the larger.",
+        "why": "Unemployment exists even when jobs are plentiful, because finding one takes time (Diamond, Mortensen "
+               "and Pissarides, Nobel 2010). Unemployment settles near separations ÷ (separations + job finding): 2% ÷ "
+               "(2% + 50%) ≈ 4%. Without it the labour market cleared every day, unemployment read 0% and the central "
+               "bank's output gap was wrong by construction. Vacancies against job seekers is the Beveridge curve.",
+        "setting": "Setup → Labour market: job search and matching.",
+    },
     "phillips": {
         "title": "Wages follow a Phillips curve",
         "what": "Each day the wage moves toward: indexation × expected inflation + slope × the labour-market gap, "

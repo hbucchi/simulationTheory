@@ -100,6 +100,7 @@ class Agent:
         self.labor_sold = 0.0       # labour it sold this step
         self.labor_bought = 0.0     # labour it hired this step
         self.employers = {}         # who it worked for this step -> units
+        self.employer_id = None     # the employer whose job it holds (job matching), or None: searching
         # This step's flows (income, produced, consumed, labour), reset by the World each step.
         self.flow = {"income": 0.0, "sources": {}, "produced": {}, "consumed": {}, "used": {}, "invested": {},
                      "expired": {}, "labor_made": 0.0, "labor_used": 0.0}
