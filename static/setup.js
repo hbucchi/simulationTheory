@@ -18,6 +18,29 @@ const setupUi = {
 // Spread fields: `whole` = whole numbers, `tiered` = may be shared out in tiers,
 // `min`/`max` = the field's own limits. "seed" is not a rule but is sent with the rules.
 const per = (names, fn) => names.map(fn);
+
+// The essential decisions (the "Essentials" view), each with what it does to the economy, in plain words.
+// Everything else keeps its tested default and is under "All settings".
+const ESSENTIALS = {
+  agents: "How many people live in the economy. 100–300 is plenty for a class; more people run slower.",
+  seed: "The luck of the draw (who starts where, with what). The same seed and rules give the same game, so teams can compare.",
+  settle_days: "How long the economy runs before you take over, so prices have settled. 150 days is the tested default.",
+  industry_layers: "How long the supply chain is: 1 = raw materials only (simple, fast); 6 = everything from grain to software.",
+  industry_owners: "How many people own each industry at the start. Fewer owners = more market power and higher markups.",
+  money: "Cash each person starts with, and how unequally it is shared. More money means higher prices, not more goods.",
+  tax_production: "A tax on every sale: raises prices and funds the government.",
+  tax_wage: "A tax on wages: workers take home less; the government has more to spend.",
+  tax_profit: "A tax on business profits: funds the government; can slow investment.",
+  benefit_rate: "What an unemployed worker gets, as a share of the wage. A safety net, and spending power in a slump.",
+  taylor_enabled: "On: the central bank sets its rate each month by the Taylor rule. Off: the rate stays where you set it.",
+  inflation_target: "The inflation the central bank aims for (2% a year in most countries).",
+  gov_min_rate: "The central bank's rate when the Taylor rule is off: what money costs, and what investors require.",
+  gov_bonds_enabled: "Can the government borrow? On: it sells bonds when taxes don't cover its spending.",
+  bond_issue_mode: "When it borrows: only to cover spending (most realistic), to keep a cash buffer, or a fixed amount.",
+  surplus_public_works: "What share of leftover tax money hires idle workers for public works.",
+  public_works_output: "What those public workers produce: services for people in need, infrastructure, or nothing.",
+  starting_banks: "Banks at the start: they take deposits and lend. 0 = an economy without banks.",
+};
 // Layer of a good under the default recipes (used to group fields; the game's own layers follow its recipes).
 function catalogLayer(g, inputs = Object.fromEntries(GOODS.map(x => [x, CATALOG_INFO[x].inputs])), seen = new Set()) {
   if (seen.has(g)) return 1;
@@ -605,6 +628,14 @@ function categoryFor(title) {
 
 let activeSetupCat = "modules";
 
+// Essentials (the key decisions, explained) or every setting. Remembered in this browser.
+function setSetupMode(mode) {
+  const studio = setupUi.form.querySelector(".setup-studio");
+  studio.classList.toggle("essentials-mode", mode === "essentials");
+  for (const b of document.querySelectorAll("[data-setup-mode]")) b.classList.toggle("active", b.dataset.setupMode === mode);
+  try { localStorage.setItem("econsim-setup-mode", mode); } catch { /* private mode: not remembered */ }
+}
+
 function selectSetupCategory(catId) {
   activeSetupCat = catId;
   const nav = $("setup-nav");
@@ -685,11 +716,22 @@ function buildSetupForm() {
             if (shareEl && Number(shareEl.value) < 1) shareEl.value = 1;
           });
         }
+        if (ESSENTIALS[f.path]) {
+          row.dataset.essential = "1";
+          box.classList.add("has-essential");
+          row.querySelector(".spread-name").append(Object.assign(document.createElement("small"),
+            { className: "field-why", textContent: ESSENTIALS[f.path] }));
+        }
         gridFor(f).append(row);
         continue;
       }
       if (f.kind === "industries") { gridFor(f).append(buildIndustryPicker(f)); continue; }
-      if (f.kind === "game-types") { gridFor(f).append(buildGameTypes()); continue; }
+      if (f.kind === "game-types") {
+        const types = buildGameTypes();
+        types.dataset.essential = "1";
+        gridFor(f).append(types);
+        continue;
+      }
       const label = document.createElement("label");
       if (f.full) label.classList.add("full");
       let el;
@@ -721,16 +763,37 @@ function buildSetupForm() {
                     Object.assign(document.createElement("small"), { textContent: f.module.about }),
                     Object.assign(document.createElement("small"), { className: "module-needs" }));
         label.append(head, text);
+        label.dataset.essential = "1";
+        box.classList.add("has-essential");
         gridFor(f).append(label);
         continue;
       }
-      label.append(f.label, el);
+      if (ESSENTIALS[f.path]) {
+        label.dataset.essential = "1";
+        const text = Object.assign(document.createElement("span"), { className: "field-text" });
+        text.append(f.label, Object.assign(document.createElement("small"), { className: "field-why", textContent: ESSENTIALS[f.path] }),
+                    Object.assign(document.createElement("small"), { className: "field-default" }));
+        label.append(text, el);
+      } else {
+        const text = Object.assign(document.createElement("span"), { className: "field-text" });
+        text.append(f.label, Object.assign(document.createElement("small"), { className: "field-default" }));
+        label.append(text, el);
+      }
+      if (ESSENTIALS[f.path] || f.module) box.classList.add("has-essential");
       gridFor(f).append(label);
     }
     box.append(h, hint, grid);
     setupUi.sections.append(box);
   }
   for (const [id, name] of PRESETS) setupUi.preset.add(new Option(name, id));
+  // Groups (per-industry blocks) that hold an essential field stay visible in the essentials view.
+  for (const g of setupUi.sections.querySelectorAll(".setup-group")) {
+    if (g.querySelector("[data-essential]")) g.classList.add("has-essential");
+  }
+  for (const b of document.querySelectorAll("[data-setup-mode]")) b.onclick = () => setSetupMode(b.dataset.setupMode);
+  let mode = "essentials";
+  try { mode = localStorage.getItem("econsim-setup-mode") || mode; } catch { /* default */ }
+  setSetupMode(mode);
 }
 
 // ---------- modules: quick starts ----------
@@ -1155,6 +1218,13 @@ function updateSetup() {
       try { now = parseRecipe(el.value, f.path.split(".")[1], f.allowSelf); } catch { /* reported in the preview */ }
       el.classList.toggle("changed", formatRecipe(now) !== formatRecipe(factory));
       continue;
+    }
+    const hint = el.closest("label")?.querySelector(".field-default");
+    if (hint && factory !== undefined && f.path !== "agents") {     // (the size of a game has no single default)
+      hint.textContent = "default: " + (f.kind === "bool" ? (factory ? "on" : "off")
+        : f.kind === "choice" ? (f.options.find(o => o[0] === factory)?.[1] ?? factory)
+        : f.kind === "recipe" ? (formatRecipe(factory) || "nothing")
+        : f.yearly ? `${+(perYear(factory) * 100).toFixed(3)}` : `${factory}`);
     }
     const now = f.kind === "bool" ? el.checked : f.kind === "choice" ? el.value
       : f.yearly ? perDay(Number(el.value) / 100) : Number(el.value);

@@ -401,6 +401,19 @@ RULES = {
                "Each has a cost and side effects to discover: who gains, what it does to wages and prices.",
         "setting": "Government → Spending strategy.",
     },
+    "lab": {
+        "title": "The lab: what each module does",
+        "what": "The lab runs the current game's rules on several seeds, once as they are (the baseline) and once per "
+                "variant (one module switched off, or on). Each run settles first, then plays the days you chose. A cell "
+                "is the variant minus the baseline on the same seed, averaged over the seeds, with the lowest and highest "
+                "in brackets: if the range crosses zero, the effect is within the noise. Green: better for people "
+                "(more GDP, fewer in need, ...) on every seed; red: worse on every seed; uncoloured: neither, too "
+                "small, or the seeds disagree.",
+        "why": "Economists judge a policy or an institution by comparing the world with and without it: the "
+               "counterfactual. Several seeds separate the effect from luck (one run is an anecdote). Switching a "
+               "module off shows what that part of the economy does for everyone else, and what depends on it.",
+        "setting": "Lab tab: days, seeds, agents; which module.",
+    },
     "settle": {
         "title": "A settled start",
         "what": "A new game first runs the economy for 150 days: markets find their prices, the starting stock runs "

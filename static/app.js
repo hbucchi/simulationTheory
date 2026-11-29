@@ -758,6 +758,7 @@ function showTab(name) {
   if (name === "government") fillGovernment(true);
   if (name === "banks") fillBanking(true);
   if (name === "housing") fillHousing();
+  if (name === "lab") loadLab();
   render(state);
 }
 for (const t of ui.tabs) t.onclick = () => showTab(t.dataset.tab);
@@ -1510,6 +1511,103 @@ function renderHealth() {
   }));
   counts.replaceChildren(...["green", "amber", "red"].map(g => Object.assign(document.createElement("span"),
     { className: `health-count ${g}`, textContent: `${h.counts[g]} ${word[g]}` })));
+}
+
+// ---------- The lab: each module's effect (simulation/lab.py, /api/lab) ----------
+// Measures shown, and which direction is better (null: neither).
+const LAB_COLUMNS = [["gdp_day", "GDP a day", 1], ["unemployment", "Unemployment", -1], ["deprivation", "In serious need", -1],
+  ["real_wage", "Real wage", 1], ["labour_share", "Labour share", null], ["investment_share", "Investment ÷ GDP", null],
+  ["cpi_change", "Prices", null], ["top10_wealth", "Top 10% wealth", -1], ["deaths_count", "Deaths", -1]];
+let labTimer = null, labOptions = null;
+
+async function loadLab() {
+  try {
+    const s = await (await fetch("/api/lab")).json();
+    if (!labOptions) {
+      labOptions = s;
+      const pick = $("lab-pick");
+      for (const v of s.variants) pick.add(new Option(v, v));
+    }
+    showLab(s);
+    if (s.running && !labTimer) labTimer = setInterval(pollLab, 1500);
+  } catch (err) { /* the page still works without the lab */ }
+  labEstimate();
+}
+
+function labEstimate() {
+  const days = Number($("lab-days").value), seeds = Number($("lab-seeds").value), agents = Number($("lab-agents").value);
+  const variants = $("lab-pick").value ? 1 : (labOptions?.variants.length || 20);
+  const settle = state?.rules?.settle_days ?? 150;
+  // About 0.7 ms per agent-day on one core (measured), spread over the cores the server can use.
+  const secs = (variants + 1) * seeds * (settle + days) * agents * 0.0007 / 3;
+  $("lab-estimate").textContent = `${(variants + 1) * seeds} runs of ${settle} + ${days} days: about ` +
+    (secs < 90 ? `${Math.max(5, Math.round(secs))} seconds` : `${Math.round(secs / 60)} minutes`) + ". You can keep playing meanwhile.";
+}
+for (const id of ["lab-days", "lab-seeds", "lab-agents", "lab-pick"]) $(id).addEventListener("input", labEstimate);
+
+$("lab-run").onclick = async () => {
+  const body = { days: Number($("lab-days").value), seeds: Number($("lab-seeds").value), agents: Number($("lab-agents").value) };
+  if ($("lab-pick").value) body.variants = [$("lab-pick").value];
+  try {
+    showLab(await api("/api/lab", body));
+    clearInterval(labTimer);
+    labTimer = setInterval(pollLab, 1500);
+  } catch (err) {
+    const st = $("lab-status");
+    st.hidden = false; st.textContent = err.message;
+  }
+};
+
+async function pollLab() {
+  const s = await (await fetch("/api/lab")).json();
+  showLab(s);
+  if (!s.running) { clearInterval(labTimer); labTimer = null; }
+}
+
+function showLab(s) {
+  const bar = $("lab-progress"), st = $("lab-status");
+  bar.hidden = !s.running;
+  $("lab-run").disabled = !!s.running;
+  if (s.running) {
+    bar.querySelector("i").style.width = `${(100 * s.done / Math.max(1, s.total)).toFixed(0)}%`;
+    bar.querySelector("span").textContent = `${s.done} of ${s.total} runs`;
+  }
+  st.hidden = !s.error;
+  st.textContent = s.error || "";
+  const r = s.result;
+  const table = $("lab-table");
+  if (!r) return;
+  const pct = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v * 100).toFixed(1)}`;
+  const cell = (key, d) => {
+    if (!d) return "—";
+    if (key === "gdp_day") {
+      const base = r.baseline.gdp_day || 1;
+      return `${pct(d.mean / base)}% <small>(${pct(d.low / base)} to ${pct(d.high / base)})</small>`;
+    }
+    if (key === "real_wage" || key === "deaths_count") {
+      const f = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(key === "deaths_count" ? 1 : 2)}`;
+      return `${f(d.mean)} <small>(${f(d.low)} to ${f(d.high)})</small>`;
+    }
+    return `${pct(d.mean)} pts <small>(${pct(d.low)} to ${pct(d.high)})</small>`;
+  };
+  const tone = (key, dir, d) => {
+    if (!d || dir === null) return "";
+    if (d.low < 0 && d.high > 0) return "";        // the seeds disagree on the direction: within the noise
+    const base = key === "gdp_day" ? (r.baseline.gdp_day || 1) : 1;
+    const v = d.mean / base;
+    const small = key === "gdp_day" ? 0.02 : key === "deaths_count" ? 0.5 : key === "real_wage" ? 0.03 : 0.01;
+    if (Math.abs(v) < small) return "";
+    return v * dir > 0 ? "good" : "bad";
+  };
+  const fmtBase = (key, v) => v === null || v === undefined ? "—" : key === "gdp_day" ? usd(v)
+    : key === "real_wage" || key === "deaths_count" ? v.toFixed(2) : `${(v * 100).toFixed(1)}%`;
+  const head = `<thead><tr><th>Change</th>${LAB_COLUMNS.map(([, l]) => `<th>${l}</th>`).join("")}<th>Also switched off</th></tr></thead>`;
+  const baseRow = `<tr class="lab-base"><td>Baseline (${s.seeds?.length || ""} seeds, ${s.days} days, ${s.agents} agents)</td>` +
+    LAB_COLUMNS.map(([k]) => `<td>${fmtBase(k, r.baseline[k])}</td>`).join("") + "<td></td></tr>";
+  const rows = Object.entries(r.variants).map(([name, row]) =>
+    `<tr><td>${name}</td>${LAB_COLUMNS.map(([k, , dir]) => `<td class="${tone(k, dir, row[k])}">${cell(k, row[k])}</td>`).join("")}` +
+    `<td class="lab-also">${(s.notes?.[name] || []).join(", ")}</td></tr>`).join("");
+  table.innerHTML = head + `<tbody>${baseRow}${rows}</tbody>`;
 }
 
 // ---------- "Why?" explanations of headline numbers ----------

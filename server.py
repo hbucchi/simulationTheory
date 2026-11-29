@@ -36,6 +36,7 @@ Industry recipes are game rules ("inputs" in POST /api/reset), e.g. {"food": {"g
 import argparse
 import json
 import re
+import os
 import socket
 import sys
 import threading
@@ -57,6 +58,63 @@ MAX_DETAIL = 200
 MAX_AGENTS = 5000
 MAX_MOVEMENT = 200
 AGENT_PATH = re.compile(r"/api/agents/(\d+)")
+
+
+class LabJob:
+    """One lab comparison at a time (simulation/lab.py), run in the background: the current game's rules
+    as the baseline, and variants (modules switched off or on), on several seeds. Polled for progress."""
+
+    LIMITS = {"days": (30, 720), "seeds": (1, 10), "agents": (20, 500)}
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.state = {"running": False, "done": 0, "total": 0, "result": None, "error": None}
+
+    def start(self, base, body):
+        from simulation.lab import compare, module_variants
+        days = _number(body.get("days", 90), "days", *self.LIMITS["days"], whole=True)
+        n_seeds = _number(body.get("seeds", 3), "seeds", *self.LIMITS["seeds"], whole=True)
+        agents = _number(body.get("agents", 100), "agents", *self.LIMITS["agents"], whole=True)
+        base = {**base, "agents": agents}
+        variants, notes = module_variants(base)
+        only = body.get("variants")
+        if only is not None:
+            if not isinstance(only, list) or any(v not in variants for v in only):
+                raise ValueError(f"variants must be a list from: {', '.join(variants)}")
+            variants = {k: variants[k] for k in only}
+        if not variants:
+            raise ValueError("nothing to compare")
+        seeds = list(range(1, n_seeds + 1))
+        with self.lock:
+            if self.state["running"]:
+                raise ValueError("a lab run is already going: wait for it to finish")
+            self.state = {"running": True, "done": 0, "total": (len(variants) + 1) * n_seeds, "result": None,
+                          "error": None, "notes": notes, "days": days, "agents": agents, "seeds": seeds}
+
+        def progress(done, total):
+            with self.lock:
+                self.state["done"] = done
+
+        def work():
+            try:
+                result = compare(base, variants, seeds, days, workers=max(1, (os.cpu_count() or 2) - 1),
+                                 progress=progress)
+                with self.lock:
+                    self.state.update(running=False, result=result)
+            except Exception as err:    # reported to the page, not fatal to the server
+                with self.lock:
+                    self.state.update(running=False, error=f"{type(err).__name__}: {err}")
+        threading.Thread(target=work, daemon=True).start()
+        return self.status()
+
+    def options(self, base):
+        from simulation.lab import module_variants
+        variants, notes = module_variants(base)
+        return {"variants": list(variants), "notes": notes}
+
+    def status(self):
+        with self.lock:
+            return dict(self.state)
 
 
 class Simulation:
@@ -395,6 +453,7 @@ def parse_agent_config(body):
 
 class Handler(SimpleHTTPRequestHandler):
     sim = None  # set in main()
+    lab = LabJob()
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map,
                       ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml"}
 
@@ -420,6 +479,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(self.sim.report(int(window) if window.isdigit() and int(window) > 0 else None))
         if self.path == "/api/rules":
             return self._json({"current": self.sim.rules(), "factory": Rules().to_dict()})
+        if self.path == "/api/lab":
+            return self._json({**self.lab.status(), **self.lab.options(self.sim.rules())})
         if self.path.startswith("/api/explain"):
             query = dict(p.split("=", 1) for p in self.path.partition("?")[2].split("&") if "=" in p)
             try:
@@ -445,6 +506,8 @@ class Handler(SimpleHTTPRequestHandler):
                     rules.agents = _number(body["agents"], "agents", 1, MAX_AGENTS, whole=True)
                 seed = body.get("seed")
                 return self.sim.reset(rules, None if seed in (None, "") else int(seed))
+            if self.path == "/api/lab":
+                return self.lab.start(self.sim.rules(), body)
             if self.path == "/api/rules/resolve":
                 # What the rules become once the server fills them in (industries sized for this game's
                 # layers and exclusions, stock of missing goods converted): for the setup preview.

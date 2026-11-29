@@ -385,6 +385,21 @@ body.setup-open { overflow: hidden; }
 .setup-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 .setup-fields label { justify-content: space-between; font-size: 12.5px; }
 .setup-fields label.full { grid-column: 1 / -1; }
+/* Field text: the label, why it matters (essentials) and its default. */
+.field-text { display: grid; gap: 2px; }
+.field-text .field-why, .spread-name .field-why { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; line-height: 1.35; }
+.field-text .field-default { color: var(--faint); font-size: 11px; }
+.setup-mode { display: flex; gap: 6px; }
+.setup-mode .chip.active { background: var(--text); color: var(--panel); border-color: var(--text); }
+/* Essentials view: only the key decisions, every section that has one, no category tabs. */
+.essentials-mode .setup-nav { display: none; }
+.essentials-mode .setup-section.has-essential[hidden] { display: block !important; }
+.essentials-mode .setup-section:not(.has-essential) { display: none; }
+.essentials-mode .setup-fields > label:not([data-essential]),
+.essentials-mode .module-cards > label:not([data-essential]),
+.essentials-mode .spread-list > .spread-row:not([data-essential]),
+.essentials-mode .setup-group:not(.has-essential) { display: none; }
+.essentials-mode .section-hint { display: none; }
 .gov-fields .field-help.full { grid-column: 1 / -1; margin: 2px 0 0; }
 .setup-fields input[type=number] { width: 88px; }
 .setup-fields label.disabled { opacity: .45; }
@@ -1010,6 +1025,9 @@ button { border-radius: var(--radius-sm); }
   .setup-studio { grid-template-columns: 196px minmax(0, 1fr); }
   .setup-studio .setup-preview { grid-column: 1 / -1; position: static; max-height: none; }
 }
+/* Essentials view: no category column (its sections all show), the brief on the right. */
+.setup-studio.essentials-mode { grid-template-columns: minmax(0, 1fr) 290px; }
+@media (max-width: 1120px) { .setup-studio.essentials-mode { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .setup-studio { grid-template-columns: 1fr; }
   .setup-nav { position: static; display: flex; overflow-x: auto; gap: 4px; }
@@ -1177,6 +1195,24 @@ a { color: var(--accent); }
 .stack-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--muted); margin-bottom: 14px; }
 .stack-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
 .stack-legend b { color: var(--text); font-weight: 600; margin-left: 2px; }
+/* The lab: controls, progress, the table of effects. */
+.lab-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin: 10px 0 4px; }
+.lab-controls label { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); }
+.lab-controls input { width: 90px; }
+.lab-progress { position: relative; height: 22px; background: var(--panel-3); border-radius: 3px; overflow: hidden; margin: 8px 0; }
+.lab-progress i { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: .35; }
+.lab-progress span { position: relative; font-size: 12px; padding: 3px 8px; display: block; }
+#tab-lab .table-wrap { overflow-x: auto; max-width: 100%; }
+#tab-lab .card { min-width: 0; }
+.lab-table { font-size: 12.5px; border-collapse: collapse; width: 100%; }
+.lab-table th, .lab-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+.lab-table th:first-child, .lab-table td:first-child, .lab-table .lab-also { text-align: left; white-space: normal; }
+.lab-table small { color: var(--faint); }
+.lab-table td.good { color: var(--good); background: var(--good-soft); }
+.lab-table td.bad { color: var(--bad); background: var(--bad-soft); }
+.lab-table .lab-base td { font-weight: 600; background: var(--panel-3); }
+.lab-table .lab-also { color: var(--faint); max-width: 220px; }
+
 /* Model health: one row per stylized fact, graded green / amber / red. */
 .health-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px 18px; margin-top: 6px; }
 .health-row { display: grid; grid-template-columns: 92px 1fr auto; gap: 10px; align-items: center; font-size: 13px;
