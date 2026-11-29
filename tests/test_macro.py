@@ -164,6 +164,50 @@ class NationalAccountsTests(unittest.TestCase):
         self.assertAlmostEqual(out["gdp_nominal"], 10)
         self.assertAlmostEqual(out["gdp_real"], 10)
 
+    def test_core_inflation_leaves_out_the_biggest_moves(self):
+        # Five goods bought equally; one triples in price, the others rise 2%: headline jumps, core doesn't.
+        acc = NationalAccounts()
+        goods = ["food", "water", "games", "grain", "wood"]
+        made = {g: 0 for g in GOODS}
+        basket = {**made, **{g: 1 for g in goods}}
+        prices = {g: 10.0 for g in GOODS}
+        for _ in range(4):
+            out = acc.update(made, basket, prices, year=4, month=1)
+        later = {**{g: 10.2 for g in GOODS}, "food": 30.0}
+        for _ in range(4):
+            out = acc.update(made, basket, later, year=4, month=1)
+        self.assertGreater(out["inflation"], 0.4)
+        self.assertAlmostEqual(out["inflation_core"], 0.02, places=6)
+
+    def test_rebase_starts_the_index_again(self):
+        acc = NationalAccounts()
+        made = {g: 0 for g in GOODS}
+        basket = {**made, "food": 1}
+        for p in (10.0, 20.0):
+            out = acc.update(made, basket, {g: p for g in GOODS}, year=4, month=1)
+        self.assertAlmostEqual(out["cpi"], 200)
+        acc.rebase({g: 20.0 for g in GOODS})                  # today is the base day
+        out = acc.update(made, basket, {g: 22.0 for g in GOODS}, year=4, month=1)
+        self.assertAlmostEqual(out["cpi"], 110)
+        self.assertEqual(out["cpi_days"], 1)
+
+    def test_a_settled_start_runs_the_economy_then_rebases_prices(self):
+        w = World(seed=2, rules=Rules.from_dict({"agents": 10, "settle_days": 40}))
+        w.spawn_random_agents()
+        w.settle()
+        self.assertEqual((w.tick, w.settled_at), (40, 40))
+        self.assertEqual(len(w.recorder.history), 40)             # the days run stay as history
+        self.assertAlmostEqual(w.expected_inflation, w.government.inflation_target)
+        self.assertAlmostEqual(w.recorder.history[-1]["cpi"], 100)   # the index starts again today
+        self.assertIsNone(w.recorder.history[-1]["inflation_policy"])
+        w.step()
+        self.assertEqual(w.recorder.history[-1]["cpi_days"], 1)
+        self.assertIn("settled_at", w.to_dict())
+        quick = World(seed=2, rules=Rules.from_dict({"agents": 10, "settle_days": 0}))
+        quick.spawn_random_agents()
+        quick.settle()
+        self.assertEqual(quick.tick, 0)
+
     def test_the_game_reports_gdp_and_inflation(self):
         w = World(seed=2, rules=Rules.from_dict({"agents": 10}))
         w.spawn_random_agents()

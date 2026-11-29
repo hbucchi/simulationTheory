@@ -232,12 +232,16 @@ RULES = {
     "taylor": {
         "title": "The Taylor rule",
         "what": "Each month the central bank aims its rate at: neutral real rate + inflation + 0.5 × (inflation − "
-                "target) + 0.5 × output gap (the gap read from unemployment by Okun's law), and moves gradually "
-                "toward it (it keeps the smoothing share of last month's rate).",
+                "target) + 0.5 × output gap (the gap read from unemployment by Okun's law: −2 × (unemployment − "
+                "normal)), and moves gradually toward it (it keeps the smoothing share of last month's rate). It reads "
+                "core inflation (12-month trimmed mean: the biggest price rises and falls left out) or headline, and "
+                "the unemployment of people (ILO) or of labour units, as you choose. The panel shows each decision's "
+                "calculation.",
         "why": "It describes how real central banks have set rates since the 1990s. The coefficient on inflation "
                "is above 1 (the Taylor principle): when inflation rises 1 point the rate rises 1.5, so the real "
-               "rate goes up and cools demand. Real central banks also move in small steps, which is the smoothing.",
-        "setting": "Government → Central bank; Products → pricing (smoothing, highest rate).",
+               "rate goes up and cools demand. Real central banks also move in small steps, which is the smoothing, "
+               "and watch core inflation so that one good's shortage (an oil shock) doesn't swing the rate.",
+        "setting": "Government → Central bank (measures, target, neutral rate); Products → pricing (smoothing, highest rate).",
     },
     "transmission": {
         "title": "How interest rates reach the economy",
@@ -373,6 +377,16 @@ RULES = {
                "'digging holes' shows that income alone lifts demand, but output that reaches people does more. "
                "In the 2026 policy game, 69 people were paid to produce nothing while others died of thirst.",
         "setting": "Government → Spending strategy: public works produce.",
+    },
+    "settle": {
+        "title": "A settled start",
+        "what": "A new game first runs the economy for 150 days: markets find their prices, the starting stock runs "
+                "down, the first plants are built. Then the price index starts again at 100 and inflation "
+                "expectations are anchored at the target, and you take over. The days already run stay in the charts.",
+        "why": "A new economy needs months to find its prices: in the first months they rose 30–50% and fell back, "
+               "whatever the players did, and teams blamed their own policies for it (2026 policy game). Real "
+               "policymakers inherit a running economy.",
+        "setting": "Setup → World: settled start (days).",
     },
     "produce_to_demand": {
         "title": "Producing to demand (a scenario)",

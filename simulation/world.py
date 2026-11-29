@@ -113,6 +113,7 @@ class World:
         self.stock_factor = {r: 1.0 for r in economy.RESOURCES}     # inventory factor (cost prices)
         self.at_cost_floor = {}      # goods whose cost price is held at their variable cost (shutdown rule)
         self.market_flows = {}       # good -> (sales a day, sales a day for stock targets, capacity a day)
+        self.settled_at = 0          # the day players took over (see settle)
         self._dep_prices = None      # yesterday's prices: what assets are worth for depreciation
         # Concentration of each resource's available (sellable) supply: 0 even, 1 one holder.
         self.concentration = {r: 0.0 for r in economy.RESOURCES}
@@ -297,6 +298,27 @@ class World:
         for other in self.agents:
             if other.target_id == agent.id:
                 other.target_id = None
+
+    def settle(self, days=None):
+        """Run the economy ``days`` days (rules.settle_days by default) before the players take over,
+        then start the price index again (100 tomorrow) and anchor inflation expectations at the
+        target. The days run are kept as the economy's history; settled_at is the day play starts."""
+        days = self.rules.settle_days if days is None else days
+        if days <= 0:
+            return
+        for _ in range(days):
+            self.step()
+        last = self.recorder.history[-1]
+        self.recorder.national.rebase(last["prices"])
+        # Today is the base day: the index reads 100 and there is no inflation reading yet.
+        last.update(cpi=100.0, inflation=0.0, inflation_annualised=None, inflation_policy=None,
+                    inflation_core=None, cpi_days=0)
+        target = self.government.inflation_target if self.government.enabled else 0.0
+        self.adaptive_inflation = target
+        self.expected_inflation = target
+        self.settled_at = self.tick
+        self.log(f"The economy ran {days} days before you took over: prices have settled, and the price "
+                 f"index starts again at 100 today.")
 
     def spawn_random_agents(self, count=None):
         """Create the starting agents. Tiered inventory/money is shared out between them
@@ -1592,9 +1614,10 @@ class World:
             # National accounts of the latest step (GDP over the last year, price indexes).
             "macro": ({k: (round(self.recorder.history[-1][k], 4) if self.recorder.history[-1].get(k) is not None else None)
                        for k in ("gdp_nominal", "gdp_real", "deflator", "cpi", "inflation", "inflation_annualised",
-                                 "inflation_policy", "cpi_days", "accounts_steps")}
+                                 "inflation_policy", "inflation_core", "cpi_days", "accounts_steps")}
                       if self.recorder.history else None),
             "cpi_warmup_days": self.rules.cpi_warmup_days,
+            "settled_at": self.settled_at,
             # Headline indicators of the latest day (report.py: labour force, deprivation, real wage).
             "indicators": ({k: self.recorder.history[-1].get(k) for k in
                             ("lf_unemployment", "lf_participation", "lf_employment_rate", "lf_underutilisation", "lf",

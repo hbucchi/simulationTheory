@@ -42,7 +42,8 @@ POLICY = ("min_wage", "min_rate", "labor_purchase", "capital_ratio", "tax_produc
           "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "public_works_output", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
           "llr_penalty", "bonds_enabled", "debt_limit", "bond_spread", "bond_days", "pay_period",
           "min_contract_days", "severance_rate",
-          "taylor_enabled", "inflation_target", "neutral_rate", "taylor_unemployment", "bond_risk_max")
+          "taylor_enabled", "inflation_target", "neutral_rate", "taylor_unemployment", "bond_risk_max",
+          "taylor_inflation_measure", "taylor_unemployment_measure")
 TAXES = ("production", "wage", "profit")
 
 from .bonds import PublicDebt  # noqa: E402
@@ -82,7 +83,8 @@ class Government:
                         "bonds_enabled": False, "debt_limit": 0.0, "bond_spread": 0.0, "bond_days": 360,
                         "pay_period": "daily", "min_contract_days": 0, "severance_rate": 0.0,
                         "taylor_enabled": False, "inflation_target": 0.02,
-                        "neutral_rate": 0.02, "taylor_unemployment": 0.05, "bond_risk_max": 0.0}
+                        "neutral_rate": 0.02, "taylor_unemployment": 0.05, "bond_risk_max": 0.0,
+                        "taylor_inflation_measure": "core", "taylor_unemployment_measure": "people"}
         self._policy.update(policy)
         self.money_created = 0.0   # total new money paid out so far (central bank: money financing, reserve interest)
         self.unfunded = {}         # spending that found no cash (should stay 0: callers check affordable())
@@ -133,6 +135,8 @@ class Government:
                    min_contract_days=rules.min_contract_days, severance_rate=rules.severance_rate,
                    taylor_enabled=rules.taylor_enabled, inflation_target=rules.inflation_target,
                    neutral_rate=rules.neutral_rate, taylor_unemployment=rules.taylor_unemployment,
+                   taylor_inflation_measure=rules.taylor_inflation_measure,
+                   taylor_unemployment_measure=rules.taylor_unemployment_measure,
                    bond_risk_max=rules.gov_bond_risk_max)
 
     # The policy in force: nothing while the government is switched off.
@@ -167,6 +171,8 @@ class Government:
     inflation_target = _policy("inflation_target")
     neutral_rate = _policy("neutral_rate")
     taylor_unemployment = _policy("taylor_unemployment")
+    taylor_inflation_measure = _policy("taylor_inflation_measure")
+    taylor_unemployment_measure = _policy("taylor_unemployment_measure")
     bond_risk_max = _policy("bond_risk_max")
 
     def set(self, name, value):
@@ -331,15 +337,19 @@ class Government:
 
     def taylor_rate(self, world):
         """The yearly rate the Taylor rule asks for now, and its inputs: (rate, inflation,
-        unemployment, output gap); None before a quarter of national accounts exists."""
+        unemployment, output gap); None before a quarter of national accounts exists. Inflation is
+        core (trimmed mean) or headline (taylor_inflation_measure); unemployment the month's average
+        of people (ILO) or of labour units (taylor_unemployment_measure)."""
         hist = world.recorder.history
         if not hist or hist[-1].get("accounts_steps", 0) < 3 * world.rules.month_steps:
             return None
-        inflation = hist[-1].get("inflation_policy")
+        key = "inflation_core" if self.taylor_inflation_measure == "core" else "inflation_policy"
+        inflation = hist[-1].get(key)
         if inflation is None:                       # no reliable reading yet (price discovery)
             return None
         recent = list(hist)[-world.rules.month_steps:]
-        unemployment = sum(s["unemployment"] for s in recent) / len(recent)
+        jobs = "lf_unemployment" if self.taylor_unemployment_measure == "people" else "unemployment"
+        unemployment = sum(s.get(jobs, 0.0) for s in recent) / len(recent)
         gap = -2.0 * (unemployment - self.taylor_unemployment)              # Okun's law
         rate = self.neutral_rate + inflation + 0.5 * (inflation - self.inflation_target) + 0.5 * gap
         return max(0.0, min(world.rules.taylor_max_rate, rate)), inflation, unemployment, gap
@@ -360,6 +370,14 @@ class Government:
         seen = world.expected_inflation if world.rules.expectations_enabled else inflation
         self.taylor_last = {"rate": rate, "target_rate": target, "inflation": inflation,
                             "unemployment": unemployment, "gap": gap,
+                            # The calculation, for the player: rule = neutral + inflation +
+                            # 0.5 x (inflation - target) + 0.5 x gap, within 0-max; then smoothed.
+                            "neutral": self.neutral_rate, "target": self.inflation_target,
+                            "normal_unemployment": self.taylor_unemployment,
+                            "rule_raw": self.neutral_rate + inflation + 0.5 * (inflation - self.inflation_target) + 0.5 * gap,
+                            "max_rate": world.rules.taylor_max_rate, "smoothing": rho, "previous": before,
+                            "inflation_measure": self.taylor_inflation_measure,
+                            "unemployment_measure": self.taylor_unemployment_measure,
                             # The real rate: what borrowing costs after (expected) inflation.
                             "real_rate": (1 + rate) / (1 + seen) - 1 if seen > -1 else None}
         if abs(rate - before) >= 0.0025:

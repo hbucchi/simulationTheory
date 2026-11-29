@@ -12,9 +12,9 @@ class TaylorTests(unittest.TestCase):
         w.spawn_random_agents()
         w.step()
         last = w.recorder.history[-1]
-        last.update(inflation=inflation, inflation_policy=inflation, accounts_steps=200)
+        last.update(inflation=inflation, inflation_policy=inflation, inflation_core=inflation, accounts_steps=200)
         for s in w.recorder.history:
-            s["unemployment"] = unemployment
+            s["unemployment"] = s["lf_unemployment"] = unemployment
         return w
 
     def rate_year(self, w):
@@ -35,7 +35,7 @@ class TaylorTests(unittest.TestCase):
 
     def test_no_reading_during_price_discovery(self):
         w = self.world(inflation=3.0, unemployment=0.05)
-        w.recorder.history[-1]["inflation_policy"] = None      # (index too young to read)
+        w.recorder.history[-1].update(inflation_policy=None, inflation_core=None)      # (index too young to read)
         w.government.monthly(w)
         self.assertEqual(w.government.min_rate, 0)
 
@@ -48,6 +48,28 @@ class TaylorTests(unittest.TestCase):
         w = self.world(inflation=0.10, unemployment=0.05, taylor_enabled=False, gov_min_rate=0.0001)
         w.government.monthly(w)
         self.assertEqual(w.government.min_rate, 0.0001)
+
+    def test_the_rule_reads_the_chosen_measures_and_shows_its_calculation(self):
+        w = self.world(inflation=0.10, unemployment=0.05)
+        last = w.recorder.history[-1]
+        last["inflation_core"] = 0.04                       # one good's shortage drives the headline
+        for s in w.recorder.history:
+            s["lf_unemployment"] = 0.09                     # 9% of people out of work
+        w.government.monthly(w)
+        t = w.government.taylor_last
+        self.assertEqual((t["inflation_measure"], t["unemployment_measure"]), ("core", "people"))
+        self.assertAlmostEqual(t["inflation"], 0.04)
+        self.assertAlmostEqual(t["unemployment"], 0.09)
+        # 2% + 4% + 0.5 x 2% + 0.5 x (-2 x 4%) = 3%
+        self.assertAlmostEqual(t["rule_raw"], 0.03, places=9)
+        self.assertAlmostEqual(self.rate_year(w), 0.03, places=6)
+        w.government.taylor_inflation_measure = "headline"
+        w.government.taylor_unemployment_measure = "labour"
+        w.government.monthly(w)
+        t = w.government.taylor_last
+        self.assertAlmostEqual(t["inflation"], 0.10)
+        self.assertAlmostEqual(t["unemployment"], 0.05)
+        self.assertAlmostEqual(t["rule_raw"], 0.16, places=9)
 
     def test_nothing_before_a_quarter_of_data(self):
         w = World(seed=1, rules=Rules.from_dict({"agents": 5, "gov_min_rate": 0.0001}))

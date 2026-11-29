@@ -384,6 +384,11 @@ class Rules:
     approval_inflation_half: float = 0.10
     neutral_rate: float = 0.02
     taylor_unemployment: float = 0.05
+    # What the Taylor rule reads: "core" inflation (12-month trimmed mean: the biggest price rises and
+    # falls left out, steadier) or "headline" (the whole CPI); unemployment of "people" (the ILO rate:
+    # the unemployed / the labour force) or of "labour" (units of labour offered that nobody hired).
+    taylor_inflation_measure: str = "core"
+    taylor_unemployment_measure: str = "people"
     gov_labor_purchase: float = 0.0
     # Government bonds (bonds.py): when taxes can't pay for its policies and the benefit, the
     # government borrows, up to gov_debt_limit x a year's GDP, at the policy rate + gov_bond_spread
@@ -688,6 +693,11 @@ class Rules:
     # Price index (CPI): the first cpi_warmup_days are price discovery (markets finding their
     # level from the starting prices), not inflation: the index starts at 100 at the end of them.
     cpi_warmup_days: int = 30
+    # A settled start: a new game first runs settle_days days (the economy before the players take
+    # over: markets find their prices, stocks run down, the first plants are built), then the price
+    # index starts again at 100 and inflation expectations are anchored at the target. 0 = start at
+    # day 1 (prices then move 30-50% in the first months, whatever the players do).
+    settle_days: int = 150
     # Who counts as an owner (reports only): rank agents by the value of their assets, largest
     # first; the smallest group that together holds owner_cohort_share of all asset value are the
     # (big) owners, everyone else holding some assets is an SME (small business or saver).
@@ -1157,6 +1167,8 @@ LIMITS = {
     "approval_inflation_half": (0.001, 10, "float"),
     "neutral_rate": (-0.5, 1, "float"),
     "taylor_unemployment": (0, 1, "float"),
+    "taylor_inflation_measure": (("core", "headline"), None, "choice"),
+    "taylor_unemployment_measure": (("people", "labour"), None, "choice"),
     "gov_labor_purchase": (0, 1e6, "float"),
     "gov_bonds_enabled": (None, None, "bool"),
     "pay_period": (("daily", "weekly", "monthly"), None, "choice"),
@@ -1231,6 +1243,7 @@ LIMITS = {
     "expectations_credibility": (0, 1, "float"),
     "wage_indexation": (0, 2, "float"),
     "cpi_warmup_days": (0, 360, "int"),
+    "settle_days": (0, 3600, "int"),
     "owner_cohort_share": (0.01, 1, "float"),
     "taylor_smoothing": (0, 0.99, "float"),
     "taylor_max_rate": (0, 2, "float"),

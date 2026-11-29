@@ -1266,10 +1266,27 @@ function renderGovBudgetAndApproval(g) {
   }
 }
 
+// The Taylor rule's latest decision, worked through in words (government.taylor_last).
+function taylorCalculation(g) {
+  const t = g.taylor;
+  if (!g.taylor_enabled) return "The Taylor rule is off: the policy rate stays where you set it.";
+  if (!t) return "The Taylor rule starts once there are three months of price data.";
+  const p = (v) => `${v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1)}%`;
+  const plus = (v) => `${v < 0 ? "−" : "+"} ${Math.abs(v * 100).toFixed(1)}%`;     // a term added or taken away
+  const inf = t.inflation_measure === "core" ? "core inflation" : "headline inflation";
+  const jobs = t.unemployment_measure === "people" ? "of people" : "of labour";
+  const clamp = t.rule_raw > t.max_rate ? ` (capped at ${p(t.max_rate)})` : t.rule_raw < 0 ? " (floored at 0%)" : "";
+  return `Last decision: ${p(t.neutral)} neutral rate ${plus(t.inflation)} ${inf} + ½ × (${p(t.inflation)} − ${p(t.target)} target) ` +
+    `+ ½ × output gap ${p(t.gap)} (= −2 × (unemployment ${jobs} ${p(t.unemployment)} − ${p(t.normal_unemployment)} normal)) ` +
+    `= ${p(t.rule_raw)}${clamp}. The bank kept ${Math.round(t.smoothing * 100)}% of last month's ${p(t.previous)} and moved the rest: ` +
+    `${p(t.rate)} a year.`;
+}
+
 function renderGovernment() {
   fillGovernment();
   renderPolicies();
   const g = state.government;
+  if ($("taylor-calc")) $("taylor-calc").textContent = taylorCalculation(g);
   const m = state.market;
   renderGovBudgetAndApproval(g);
   const bm = g.budget_month || { inflows: { total: 0 }, outflows: { total: 0 } };
@@ -1552,9 +1569,11 @@ function renderDashboard() {
     tiles.push(kpiTile("Real GDP", money(macro.gdp_real), "last year's output at year-ago prices", gD, gG));
     const days = macro.cpi_days || 0;
     const ann = macro.inflation_annualised;
-    const infNote = !days ? `measured from day ${(state.cpi_warmup_days || 0) + 1} (price discovery first)`
-      : days < DAYS_PER_YEAR() ? `since the base day (${span(days)})${ann != null ? ` · ${(ann * 100).toFixed(1)}% a year lately` : ""}`
-      : `over 12 months${ann != null ? ` · ${(ann * 100).toFixed(1)}% a year lately` : ""}`;
+    const core = macro.inflation_core != null ? ` · core ${(macro.inflation_core * 100).toFixed(1)}%` : "";
+    const infNote = !days ? (state.settled_at ? `the index starts at 100 on the day you took over (day ${state.settled_at + 1})`
+                                              : `measured from day ${(state.cpi_warmup_days || 0) + 1} (price discovery first)`)
+      : days < DAYS_PER_YEAR() ? `since the base day (${span(days)})${ann != null ? ` · ${(ann * 100).toFixed(1)}% a year lately` : ""}${core}`
+      : `over 12 months${ann != null ? ` · ${(ann * 100).toFixed(1)}% a year lately` : ""}${core}`;
     tiles.push(kpiTile("Inflation", `${(macro.inflation * 100).toFixed(1)}%`, infNote, null,
                        Math.abs(macro.inflation) < 0.1 ? null : false, "inflation"));
   }
@@ -2137,7 +2156,15 @@ ui.reset.onclick = async () => {
   selectedId = null;
   editingId = null;
   try {
-    render(await api("/api/reset", { agents: Number(ui.agentCount.value), seed: ui.seed.value }));
+    const label = ui.reset.textContent;
+    ui.reset.textContent = "Settling…";
+    ui.reset.disabled = true;
+    try {
+      render(await api("/api/reset", { agents: Number(ui.agentCount.value), seed: ui.seed.value }));
+    } finally {
+      ui.reset.textContent = label;
+      ui.reset.disabled = false;
+    }
     refreshForm(true);
   } catch (err) {
     alert(err.message);

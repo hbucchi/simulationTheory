@@ -44,7 +44,8 @@ function gameIndustries(r) {
 const GAME_SIZES = [[1, "Simple · layer 1"], [2, "Basic · layers 1–2"], [3, "Standard · layers 1–3"], [10, "Full · every layer"]];
 
 const SETUP_SECTIONS = [
-  { title: "World", hint: "How many agents, and how meetings work.", fields: [
+  { title: "World", hint: "How many agents, how meetings work, and how long the economy runs before you take over.",
+    why: [["settle", "Why a settled start"]], fields: [
     { path: "agents", label: "Agents", kind: "int", min: 1, max: 5000 },
     { path: "seed", label: "Seed", kind: "int", optional: true, placeholder: "random" },
     { path: "contact_distance", label: "Touch distance (px)", kind: "float", min: 1, max: 200, step: 1 },
@@ -52,6 +53,8 @@ const SETUP_SECTIONS = [
     { path: "depart_steps", label: "Walk apart (days)", kind: "int", min: 0, max: 1000 },
     { path: "cooldown_steps", label: "Ignore each other after a deal (days)", kind: "int", min: 0, max: 10000 },
     { path: "retry_steps", label: "… after no deal (days)", kind: "int", min: 0, max: 10000 },
+    { path: "settle_days", label: "Settled start: the economy runs this many days before you take over (0 = start at day 1)",
+      kind: "int", min: 0, max: 3600, full: true },
   ]},
   { title: "Modules: what this economy has", wide: true, hint: "Switch whole parts of the economy on or off. A module " +
       "only works with the modules it needs (greyed out otherwise). Quick starts below set a whole combination.",
@@ -1386,7 +1389,14 @@ setupUi.form.onsubmit = async (e) => {
     const fatal = ["hunger", "thirst"].filter(need => rules.death_enabled && spreadMean(rules.rates[need]) > 0 &&
       ![...active].some(g => (rules.effects?.[g]?.[need] || 0) > 0));
     if (fatal.length && !confirm(`Nothing in this game relieves ${fatal.join(" or ")}, so every agent will die. Start anyway?`)) return;
-    const next = await api("/api/reset", { rules, seed });
+    if (rules.settle_days > 0) {
+      setupUi.status.classList.remove("error");
+      setStatusSetup(`Settling the economy: it runs ${rules.settle_days} days before you take over…`);
+    }
+    const next = await api("/api/reset", { rules, seed }).finally(() => {
+      setupUi.status.classList.add("error");
+      setStatusSetup("");
+    });
     selectedId = null;
     editingId = null;
     render(next);

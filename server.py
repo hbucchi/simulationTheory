@@ -71,6 +71,7 @@ class Simulation:
     def reset(self, rules, seed):
         world = World(seed=seed, rules=rules)
         world.spawn_random_agents()
+        world.settle()          # (rules.settle_days: the economy runs before the players take over)
         with self.lock:
             self.world = world
             return world.to_dict(self.detail)
@@ -306,6 +307,7 @@ POLICY_LIMITS = {"min_wage": (0, 1e9), "min_rate": (0, 10), "labor_purchase": (0
                  "taylor_unemployment": (0, 1), "bond_risk_max": (0, 10),
                  "bond_issue_mode": ("cover_spending", "cash_buffer", "fixed"), "bond_issue_month": (0, 1e12),
                  "public_works_output": ("services", "nothing"),
+                 "taylor_inflation_measure": ("core", "headline"), "taylor_unemployment_measure": ("people", "labour"),
                  "money_financing": bool}
 
 
@@ -598,6 +600,7 @@ def main():
     args = parser.parse_args()
 
     host = "0.0.0.0" if args.lan else args.host
+    print("Settling the economy before you take over (setup: settled start)…", flush=True)
     Handler.sim = Simulation(args.agents, args.seed)
     try:
         server = ExclusiveServer((host, args.port), Handler)

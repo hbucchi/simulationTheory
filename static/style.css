@@ -385,6 +385,7 @@ body.setup-open { overflow: hidden; }
 .setup-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
 .setup-fields label { justify-content: space-between; font-size: 12.5px; }
 .setup-fields label.full { grid-column: 1 / -1; }
+.gov-fields .field-help.full { grid-column: 1 / -1; margin: 2px 0 0; }
 .setup-fields input[type=number] { width: 88px; }
 .setup-fields label.disabled { opacity: .45; }
 .setup-fields input.changed, .setup-fields select.changed { border-color: var(--accent); background: var(--accent-soft); }

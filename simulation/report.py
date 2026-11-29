@@ -211,7 +211,13 @@ class NationalAccounts:
     - inflation_policy: what the central bank and price expectations read: the 12-month rate
       once there is a year of index, before that the annualised rate since the base day (once
       there are 3 months), else None (no reading yet).
-    Running sums keep this cheap (no re-adding a year of steps)."""
+    - inflation_core: the same period (12 months, or annualised since the base day once there are
+      3 months), measured as a trimmed mean: each basket good's price change, weighted by its
+      share of spending; the CORE_TRIM of the weight with the biggest rises and the CORE_TRIM with
+      the biggest falls are left out (as the Dallas Fed's trimmed-mean inflation), so one good's
+      shortage doesn't swing it.
+    Running sums keep this cheap (no re-adding a year of steps). rebase() starts the index again
+    (100 on the next day), e.g. when players take over a settled economy."""
 
     def __init__(self):
         self.window = deque()
@@ -223,6 +229,33 @@ class NationalAccounts:
         self.level_log = deque()      # chained CPI level on each day since the base day (a year + 1 kept)
         self.link_prices = None       # prices at the start of the current month's link
         self.link_level = 100.0
+
+    CORE_TRIM = 0.2
+
+    def rebase(self, prices):
+        """Start the price index again: today (at ``prices``) is the base day, 100; real GDP is
+        measured at prices from today on."""
+        self.level_log = deque([100.0])
+        self.price_log = deque([dict(prices)])
+        self.link_prices, self.link_level = dict(prices), 100.0
+
+    def core(self, prices, back):
+        """Trimmed-mean change of basket prices over the last ``back`` measured days (see the class)."""
+        then = self.price_log[-1 - back]
+        rows = [(prices[g] / then[g], self.used[g] * then[g]) for g in economy.GOODS
+                if self.used[g] > 0 and then[g] > 0 and prices[g] > 0]
+        total = sum(w for _, w in rows)
+        if total <= 0:
+            return None
+        rows.sort()
+        lo, hi = self.CORE_TRIM * total, (1 - self.CORE_TRIM) * total
+        kept = weight = 0.0
+        for rel, w in rows:
+            start, end = weight, weight + w                  # this good's slice of the weight
+            inside = max(0.0, min(end, hi) - max(start, lo))
+            kept += rel * inside
+            weight = end
+        return kept / (hi - lo) - 1 if hi > lo else None
 
     def update(self, produced, consumed, prices, year, month=30, warmup=0, inputs=None):
         self.steps += 1
@@ -273,10 +306,15 @@ class NationalAccounts:
             policy = (level / 100.0) ** (year / days) - 1
         else:
             policy = None
+        core = None
+        if days >= 3 * month and len(self.price_log) > days:
+            change = self.core(prices, min(days, year))
+            if change is not None:
+                core = change if days >= year else (1 + change) ** (year / days) - 1
         return {"gdp_nominal": nominal, "gdp_real": real, "gross_output": gross,
                 "deflator": 100 * nominal / real if real > 0 else 100.0,
                 "cpi": level, "inflation": headline, "inflation_annualised": annualised,
-                "inflation_policy": policy, "cpi_days": days,
+                "inflation_policy": policy, "inflation_core": core, "cpi_days": days,
                 "accounts_steps": len(self.window)}
 
 
