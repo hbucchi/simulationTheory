@@ -39,7 +39,7 @@ policy rate, no capital or reserve rules and no lender of last resort.
 """
 
 POLICY = ("min_wage", "min_rate", "labor_purchase", "capital_ratio", "tax_production", "tax_wage", "tax_profit",
-          "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "public_works_output", "wage_subsidy", "investment_credit", "income_floor_days", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
+          "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "public_works_output", "wage_subsidy", "investment_credit", "income_floor_days", "surplus_reserve_days", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
           "llr_penalty", "bonds_enabled", "debt_limit", "bond_spread", "bond_days", "pay_period",
           "min_contract_days", "severance_rate",
           "taylor_enabled", "inflation_target", "neutral_rate", "taylor_unemployment", "bond_risk_max",
@@ -81,7 +81,7 @@ class Government:
                         "min_wage": 0.0, "tax_production": 0.0, "tax_wage": 0.0, "tax_profit": 0.0, "benefit_rate": 0.0,
                         "surplus_repay_debt": 0.0, "surplus_public_works": 0.0, "surplus_transfers": 0.0,
                         "public_works_output": "nothing", "wage_subsidy": 0.0, "investment_credit": 0.0,
-                        "income_floor_days": 0.0,
+                        "income_floor_days": 0.0, "surplus_reserve_days": 0.0,
                         "savings_to_bonds": False, "bond_issue_mode": "cover_spending", "bond_issue_month": 0.0,
                         "money_financing": False,
                         "reserve_requirement": 0.0, "reserve_rate": 0.0,
@@ -136,6 +136,7 @@ class Government:
                    surplus_public_works=rules.surplus_public_works, surplus_transfers=rules.surplus_transfers,
                    public_works_output=rules.public_works_output, wage_subsidy=rules.gov_wage_subsidy,
                    investment_credit=rules.gov_investment_credit, income_floor_days=rules.gov_income_floor_days,
+                   surplus_reserve_days=rules.surplus_reserve_days,
                    reserve_requirement=rules.reserve_ratio, reserve_rate=rules.reserve_rate,
                    lender_of_last_resort=rules.lender_of_last_resort, llr_penalty=rules.llr_penalty,
                    bonds_enabled=rules.gov_bonds_enabled, debt_limit=rules.gov_debt_limit,
@@ -167,6 +168,7 @@ class Government:
     wage_subsidy = _policy("wage_subsidy")
     investment_credit = _policy("investment_credit")
     income_floor_days = _policy("income_floor_days")
+    surplus_reserve_days = _policy("surplus_reserve_days")
     reserve_requirement = _policy("reserve_requirement")
     reserve_rate = _policy("reserve_rate")
     lender_of_last_resort = _policy("lender_of_last_resort")

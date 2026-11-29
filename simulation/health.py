@@ -14,8 +14,9 @@ Measured over the last ``window`` days (90 by default; inflation over 12 months)
   K / Y = K ÷ a year of GDP.
 - Net return on capital = (GDP − compensation − production taxes − depreciation) ÷ K, a year.
 - Investment = capital goods built into new plant ÷ GDP; consumption = goods consumed ÷ GDP.
-- Unemployment (ILO), deprivation (core needs), the real wage and the wealth of the top 10% are the
-  report's own indicators, averaged over the window (the top 10% on the last day).
+- Unemployment (ILO), deprivation (core needs), the real wage, relative poverty (income below 60% of
+  the median) and the wealth of the top 10% are the report's own indicators, averaged over the
+  window (the top 10% on the last day).
 """
 
 from . import economy
@@ -40,6 +41,8 @@ TARGETS = {
                           "Household consumption is about 55–70% of GDP."),
     "real_wage": ("Days of living a day's work buys", "x", (1.5, 4.0), (1.1, 6.0),
                   "A full-time median wage buys about 1.5–3 times a single adult's basic needs (living-wage studies)."),
+    "poverty": ("People below 60% of median income", "pct", (0.10, 0.20), (0.05, 0.30),
+                "The at-risk-of-poverty rate is about 15–17% in the EU (Eurostat) and 10–25% across the OECD."),
     "top10_wealth": ("Wealth of the richest 10%", "pct", (0.50, 0.75), (0.40, 0.90),
                      "The top 10% hold about 50–70% of wealth in most rich countries (World Inequality Database)."),
     "deaths": ("Deaths from deprivation (per 1,000 people a year)", "num", (0.0, 0.5), (0.0, 3.0),
@@ -93,6 +96,7 @@ def measure(world, window=90):
     out["unemployment"] = mean("lf_unemployment")
     out["deprivation"] = mean("in_need_core")
     out["real_wage"] = mean("real_wage_days")
+    out["poverty"] = mean("poverty_relative")
     out["top10_wealth"] = hist[-1].get("top10_wealth")
     population = sum(h.get("population", 0) for h in hist) / days
     if population > 0:

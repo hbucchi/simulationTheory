@@ -1649,7 +1649,8 @@ class World:
             "indicators": ({k: self.recorder.history[-1].get(k) for k in
                             ("lf_unemployment", "lf_participation", "lf_employment_rate", "lf_underutilisation", "lf",
                              "in_need", "in_need_core", "need_survival", "need_security", "need_wellbeing",
-                             "real_wage_days", "living_cost_day", "owners", "smes", "asset_holders")}
+                             "real_wage_days", "living_cost_day", "owners", "smes", "asset_holders",
+                             "poverty_relative", "poverty_absolute", "scarred", "deprived_days")}
                            if self.recorder.history else {}),
             # Industries left out because their recipe needs a good that isn't in this game.
             "auto_excluded": list(self.rules.auto_excluded),

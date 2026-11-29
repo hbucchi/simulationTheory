@@ -502,6 +502,7 @@
             day, above), the unemployment benefit, your spending policies (cards above), then what you do with cash left over.</p>
           <div class="bank-fields gov-fields">
             <label>Unemployment benefit <span><input data-policy="benefit_rate" data-scale="100" type="number" min="0" max="1000" step="5"> % of the wage</span></label>
+            <label>Cash reserve kept before anything counts as left over <span><input data-policy="surplus_reserve_days" type="number" min="0" max="3600" step="5"> days of committed spending</span></label>
             <label>Cash left over: repay debt early <span><input data-policy="surplus_repay_debt" data-scale="100" type="number" min="0" max="100" step="5"> % of treasury cash a day</span></label>
             <label>… then hire idle labour (public works) <span><input data-policy="surplus_public_works" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left</span></label>
             <label>Public works produce <span><select data-policy="public_works_output" data-choice="1">

@@ -564,7 +564,7 @@ class LaborMarket:
         gov = world.government
         # Only cash above a reserve (surplus_reserve_days of average committed spending: not what
         # this rule itself spent, or the reserve would feed on its own spending) counts as left over.
-        reserve = world.rules.surplus_reserve_days * gov.committed_daily()
+        reserve = gov.surplus_reserve_days * gov.committed_daily()
         start = gov.treasury
         spare = lambda: max(0.0, gov.treasury - reserve)
         if spare() <= 1e-6:

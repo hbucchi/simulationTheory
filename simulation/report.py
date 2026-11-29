@@ -54,6 +54,36 @@ def deprivation(agents, rules):
     return out
 
 
+# Scarring: a person deprived (a survival or security need unmet) on at least SCARRED_DAYS of the
+# last SCAR_WINDOW days.
+SCAR_WINDOW = 90
+SCARRED_DAYS = 30
+
+
+def poverty_and_scarring(world, prices):
+    """Indicators of lasting hardship, updated once a day:
+    - poverty_relative: share of people whose income (smoothed daily income, all sources) is below
+      60% of the median (the EU's at-risk-of-poverty rate);
+    - poverty_absolute: share whose income doesn't cover their own living costs;
+    - scarred: share deprived on at least SCARRED_DAYS of the last SCAR_WINDOW days (each agent keeps
+      a count of its deprived days in that window);
+    - deprived_days: average deprived days per person in that window."""
+    agents, rules = world.agents, world.rules
+    n = len(agents)
+    if not n:
+        return {"poverty_relative": 0.0, "poverty_absolute": 0.0, "scarred": 0.0, "deprived_days": 0.0}
+    core = [x for t in ("survival", "security") for x in DEPRIVATION_TIERS[t] if x in rules.consumer_needs]
+    incomes = sorted(a.income_avg for a in agents)
+    median = incomes[n // 2] if n % 2 else (incomes[n // 2 - 1] + incomes[n // 2]) / 2
+    for a in agents:
+        log = a.__dict__.setdefault("deprived_log", deque(maxlen=SCAR_WINDOW))
+        log.append(any(getattr(a, x) > rules.seek_threshold for x in core))
+    return {"poverty_relative": sum(1 for a in agents if a.income_avg < 0.6 * median) / n,
+            "poverty_absolute": sum(1 for a in agents if a.income_avg < economy.living_cost(a, prices, rules)) / n,
+            "scarred": sum(1 for a in agents if sum(a.deprived_log) >= SCARRED_DAYS) / n,
+            "deprived_days": sum(sum(a.deprived_log) for a in agents) / n}
+
+
 LF_CLASSES = ("employee", "public", "self_employed", "own_use", "unemployed", "unable", "outside")
 
 
@@ -387,6 +417,7 @@ class Recorder:
             "unfilled_jobs": (max(0.0, L["wanted"] - L["hired"]) / L["wanted"]) if L["wanted"] else 0.0,
             "in_need": sum(1 for a in agents if economy.is_needy(a, world.rules)) / n,
             **deprivation(agents, world.rules),
+            **poverty_and_scarring(world, prices),
             **labour_force(world),
             **dict(zip(("real_wage_days", "living_cost_day"), real_wage(world, prices))),
             "labour_breakdown": dict(world.labor.stats.get("breakdown", {})),

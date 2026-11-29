@@ -1580,6 +1580,11 @@ function renderDashboard() {
     tiles.push(kpiTile("Inflation", `${(macro.inflation * 100).toFixed(1)}%`, infNote, null,
                        Math.abs(macro.inflation) < 0.1 ? null : false, "inflation"));
   }
+  if (ind.poverty_relative != null) {
+    tiles.push(kpiTile("Poverty", `${(ind.poverty_relative * 100).toFixed(0)}%`,
+                       `below 60% of median income · ${(ind.poverty_absolute * 100).toFixed(0)}% can't cover living costs · ` +
+                       `${(ind.scarred * 100).toFixed(0)}% deprived 30+ of the last 90 days`));
+  }
   if (ind.lf_unemployment != null) {
     tiles.push(kpiTile("Unemployment", `${(ind.lf_unemployment * 100).toFixed(1)}%`,
                        `of the labour force (people) · participation ${(ind.lf_participation * 100).toFixed(0)}%`,

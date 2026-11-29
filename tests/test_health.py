@@ -56,5 +56,22 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual(sum(h["counts"].values()), sum(1 for r in h["rows"] if r["grade"]))
 
 
+class PovertyAndScarringTests(unittest.TestCase):
+    def test_relative_poverty_and_scarring(self):
+        from simulation.report import SCARRED_DAYS, poverty_and_scarring
+        from tests.classic import CALM
+        w = World(seed=1, rules=Rules.from_dict({"agents": 1, "starting_banks": 0}))      # (no agents spawned: placed below)
+        people = [w.create_agent(needs=CALM, money=0) for _ in range(5)]
+        for a, income in zip(people, (1, 10, 10, 10, 100)):
+            a.income_avg = income
+        people[0].thirst = 0.99                          # deprived every day
+        prices = w.current_prices()
+        for _ in range(SCARRED_DAYS):
+            out = poverty_and_scarring(w, prices)
+        self.assertAlmostEqual(out["poverty_relative"], 0.2)        # 1 below 60% of the median (10)
+        self.assertAlmostEqual(out["scarred"], 0.2)
+        self.assertAlmostEqual(out["deprived_days"], SCARRED_DAYS / 5)
+
+
 if __name__ == "__main__":
     unittest.main()
