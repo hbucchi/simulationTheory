@@ -948,7 +948,7 @@ function fillGovernment(force = false) {
   for (const el of ui.govForm.querySelectorAll("[data-policy]")) {
     const v = g[el.dataset.policy];
     if (el.type === "checkbox") el.checked = v;
-    else if (el.dataset.choice) el.value = v || "daily";
+    else if (el.dataset.choice) el.value = v || el.options[0]?.value || "";   // (government off: the first choice)
     else el.value = +((el.dataset.yearly ? perYear(v) : v) * Number(el.dataset.scale || 1)).toFixed(3);
   }
   ui.govBasel.value = +(g.capital_ratio * 100).toFixed(2);
@@ -1062,10 +1062,15 @@ function fillPolicyCard(card, p, index) {
   const stats = card.querySelector(".policy-stats");
   stats.innerHTML = "";
   const funded = p.funded < 0.999;
+  const missed = p.eligible > 0 && p.recipients < p.eligible;
+  const short = p.gap !== null && p.gap !== undefined && p.gap > 0.005;
   for (const [label, value, cls] of [
     ["Spent last 30 days", usd(p.spent_month)],
     ["Yesterday", what],
-    ["Reached yesterday", `${p.recipients} agents`],
+    ["Reached yesterday", `${p.recipients} of ${p.eligible} eligible`, missed ? "short" : ""],
+    ...(p.coverage !== null && p.coverage !== undefined
+      ? [["Covering all of them", `${usd(p.coverage)} a day` + (short ? ` · ${usd(p.gap)} unfunded` : " · fully covered"),
+          short ? "short" : ""]] : []),
     ["Funded", funded ? `${Math.round(p.funded * 100)}% (treasury short)` : "fully", funded ? "short" : ""],
   ]) {
     const span = document.createElement("span");
@@ -1247,6 +1252,16 @@ function renderGovBudgetAndApproval(g) {
       track.append(fill);
       row.append(head, track);
       outEl.append(row);
+    }
+    // What public works produced (public_works_output): relief delivered by need, last 30 days.
+    const services = Object.entries(state.government.public_services_month || {}).filter(([, v]) => v > 0.005);
+    if (bm.outflows.public_works > 0) {
+      outEl.append(Object.assign(document.createElement("p"), { className: "field-help",
+        textContent: state.government.public_works_output === "nothing"
+          ? "Public works produced nothing (jobs only)."
+          : services.length
+            ? "Public works delivered, last 30 days: " + services.map(([n, v]) => `${v.toFixed(1)} of ${n} relieved`).join(" · ") + "."
+            : "Public works found nobody in need to serve." }));
     }
   }
 }
@@ -1597,6 +1612,17 @@ function renderDashboard() {
   if (unemp > 0.5) alerts.push(["warn", `Half or more of the work offered finds no employer (${(unemp * 100).toFixed(0)}%).`]);
   if (macro && macro.inflation > 0.2) alerts.push(["warn", `Prices rose ${(macro.inflation * 100).toFixed(0)}% over the last year.`]);
   if (macro && macro.inflation < -0.1) alerts.push(["warn", `Prices fell ${(-macro.inflation * 100).toFixed(0)}% over the last year (deflation).`]);
+  // Public spending that doesn't reach the people it is meant for (policies: reach and funding gap).
+  for (const p of (g?.enabled ? g.policies || [] : [])) {
+    if (p.eligible > 0 && (p.funded < 0.999 || (p.gap ?? 0) > 0.005)) {
+      const why = p.funded < 0.999
+        ? (p.budget === 0 ? "the treasury can't cover it (allow bonds or raise taxes)"
+                          : `the treasury paid only ${Math.round(p.funded * 100)}% of its budget`)
+        : "its budget doesn't cover everyone eligible";
+      alerts.push(["bad", `“${p.label}” reached ${p.recipients} of ${p.eligible} eligible yesterday` +
+        ((p.gap ?? 0) > 0.005 ? `, ${usd(p.gap)} short` : "") + `: ${why}.`]);
+    }
+  }
   if (b?.failed) alerts.push(["bad", `${b.failed} bank(s) have failed.`]);
   if (b?.cb_loans > 0) alerts.push(["warn", `Banks owe the central bank ${money(b.cb_loans)} (emergency loans).`]);
   if (!alerts.length) alerts.push(["good", "Nothing alarming: people can meet their needs and prices are steady."]);

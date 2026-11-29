@@ -220,7 +220,8 @@ const SETUP_SECTIONS = [
       "layer-n goods is layer n + 1. Industries deeper than the number of layers chosen here don't exist in this game. " +
       "A unit relieves its need by base relief × fit × (1 + layer bonus × (layer − 1)), so deeper layers address needs " +
       "better. Every unit is thrown away once it is older than its shelf life. New industry capacity is built from capital " +
-      "goods (machinery, construction), which are made very slowly, so building takes time.", fields: [
+      "goods (machinery, construction), which are made very slowly, so building takes time.",
+    why: [["produce_to_demand", "Producing to demand: the paradox of thrift"]], fields: [
     { path: "build_min_q", label: "Build when an asset is worth ≥ (× its cost)", kind: "float", min: 0, step: 0.1,
       enabledWhen: v => v.building_enabled },
     { path: "project_steps", label: "Drop unfinished projects after (days)", kind: "int", min: 1,
@@ -229,6 +230,8 @@ const SETUP_SECTIONS = [
     { path: "input_buffer_steps", label: "Owners keep inputs for (days)", kind: "int", min: 1, max: 10000 },
     { path: "input_reorder", label: "… and reorder below (share)", kind: "float", min: 0, max: 1, step: 0.05 },
     { path: "output_buffer_steps", label: "Stop producing above (days of output held)", kind: "int", min: 0 },
+    { path: "produce_to_demand", label: "Scenario: count those days in the owner's share of recent sales (produce to demand: see why)",
+      kind: "bool", full: true },
     { path: "max_output_stock", label: "… or above (units held, 0 = never)", kind: "int", min: 0 },
     { path: "cost_floor", label: "Secondary goods never sell below their inputs", kind: "bool", full: true },
     { path: "profit_check", label: "Industries stop hiring when labour costs more than it adds", kind: "bool", full: true },

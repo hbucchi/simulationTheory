@@ -10,9 +10,10 @@ NO_STOCK = {g: 0 for g in GOODS}
 
 
 def world_with(**rules):
-    """No starting assets, no investing, no labour-saving or efficiency drag: just the industries."""
+    """No starting assets, no investing, no labour-saving or efficiency drag: just the industries
+    (and they make stock ahead by capacity: there is no market whose sales they could follow)."""
     return World(seed=1, rules=Rules.from_dict({
-        "assets": NO_ASSETS, "investing_enabled": False, "selling_enabled": False,
+        "assets": NO_ASSETS, "investing_enabled": False, "selling_enabled": False, "produce_to_demand": False,
         "labor_saving": {g: 0 for g in GOODS}, "productivity_growth": {g: 0 for g in GOODS},
         "depreciation": {g: 0 for g in GOODS},
         "efficiency_weights": {"hunger": 0, "thirst": 0, "sleep": 0, "boredom": 0},

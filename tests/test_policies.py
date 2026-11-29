@@ -61,6 +61,55 @@ class CashTests(unittest.TestCase):
         self.assertAlmostEqual(w.government.treasury, 0)
 
 
+class ReachTests(unittest.TestCase):
+    """Each policy reports who was eligible, who it reached, what covering all of them would cost,
+    and the gap it left; "as needed" covers today's gaps and borrows for them like planned spending."""
+
+    def setUp(self):
+        self.w = world(gov_bonds_enabled=False)
+        self.people = [self.w.create_agent(needs={**CALM, "thirst": 0.95}, money=0, inventory=EMPTY)
+                       for _ in range(2)]
+        self.w.government.policies = Policies([{"kind": "cash", "audience": "cant_afford", "budget": 0}])
+        self.gap = economy.shopping_cost(self.people[0], self.w.current_prices(), self.w.rules, economy.FATAL_NEEDS)
+        self.assertGreater(self.gap, 0)
+
+    def test_as_needed_covers_everyone_when_the_treasury_can(self):
+        self.w.government.treasury = 1e6
+        self.w.government.policies.run(self.w)
+        p = self.w.government.policies.items[0]
+        self.assertEqual((p.eligible, p.recipients), (2, 2))
+        self.assertAlmostEqual(p.coverage, 2 * self.gap)
+        self.assertAlmostEqual(p.gap, 0)
+        self.assertEqual(p.funded, 1.0)
+        self.assertAlmostEqual(self.w.government.treasury, 1e6 - 2 * self.gap)
+
+    def test_a_short_treasury_shows_the_reach_and_the_gap(self):
+        self.w.government.treasury = self.gap * 1.5
+        self.w.government.policies.run(self.w)
+        p = self.w.government.policies.items[0]
+        self.assertEqual((p.eligible, p.recipients), (2, 2))          # one in full, one in part
+        self.assertAlmostEqual(p.gap, self.gap * 0.5)
+        self.assertAlmostEqual(p.funded, 0.75)
+        d = p.to_dict()
+        self.assertEqual((d["eligible"], d["recipients"]), (2, 2))
+        self.assertAlmostEqual(d["gap"], round(self.gap * 0.5, 2))
+
+    def test_as_needed_borrows_its_gap_when_bonds_are_allowed(self):
+        gov = self.w.government
+        gov.set("bonds_enabled", True)
+        asked = []
+        def borrow(world, amount):
+            asked.append(amount)
+            gov.treasury += amount
+        gov.debt.borrow = borrow
+        gov.treasury = 0.0
+        gov.policies.run(self.w)
+        p = gov.policies.items[0]
+        self.assertAlmostEqual(asked[0], 2 * self.gap)
+        self.assertEqual(p.recipients, 2)
+        self.assertAlmostEqual(p.gap, 0)
+
+
 class GoodsTests(unittest.TestCase):
     def test_water_is_bought_from_sellers_and_given_to_the_thirstiest(self):
         w = world(tax_production=0.1)
@@ -96,6 +145,47 @@ class ServiceTests(unittest.TestCase):
         self.assertAlmostEqual(p.hired, 0.5)                     # $5 a day at $10 a unit
         self.assertAlmostEqual(worker.money, 5)
         self.assertAlmostEqual(sick.health, 0.9 - 0.5 * service_relief_per_labor(w, "health"))
+
+
+class PublicWorksTests(unittest.TestCase):
+    """Public works produce public services for those most in need (or nothing, if the player says so)."""
+
+    def test_public_works_relieve_the_most_urgent_need_neediest_first(self):
+        from simulation.policies import deliver_public_services, service_relief_per_labor
+        w = world()
+        thirsty = w.create_agent(needs={**CALM, "thirst": 0.9, "boredom": 0.95}, money=0, inventory=EMPTY)
+        less = w.create_agent(needs={**CALM, "thirst": 0.7}, money=0, inventory=EMPTY)
+        per = service_relief_per_labor(w, "thirst")
+        delivered = deliver_public_services(w, 0.2 / per)        # labour for 0.2 of thirst
+        self.assertAlmostEqual(delivered["thirst"], 0.2)
+        self.assertAlmostEqual(thirsty.thirst, 0.7)              # thirst (priority 3) before boredom
+        self.assertAlmostEqual(less.thirst, 0.7)
+        self.assertAlmostEqual(thirsty.boredom, 0.95)
+
+    def test_labour_left_after_one_need_goes_to_the_next(self):
+        from simulation.policies import deliver_public_services, service_relief_per_labor
+        w = world()
+        a = w.create_agent(needs={**CALM, "thirst": 0.9, "hunger": 0.9}, money=0, inventory=EMPTY)
+        t = w.rules.target_level
+        labour = (0.9 - t) / service_relief_per_labor(w, "thirst") + 0.1 / service_relief_per_labor(w, "hunger")
+        delivered = deliver_public_services(w, labour)
+        self.assertAlmostEqual(a.thirst, t)
+        self.assertAlmostEqual(a.hunger, 0.8)
+        self.assertAlmostEqual(delivered["hunger"], 0.1)
+
+    def test_the_government_hires_and_its_workers_serve_or_not(self):
+        from simulation.labor import LaborMarket
+        for output, served in (("services", True), ("nothing", False)):
+            w = world(tax_wage=0)
+            worker = w.create_agent(needs=CALM, money=0, inventory=EMPTY)
+            worker.asking_wage = 10
+            thirsty = w.create_agent(needs={**CALM, "thirst": 0.9}, money=0, inventory=EMPTY)
+            w.government.treasury = 1e6
+            w.government.public_works_output = output
+            hired = LaborMarket._public_works(w, [worker], {worker: 1.0}, 1.0, {})
+            self.assertAlmostEqual(hired, 1.0)
+            self.assertEqual(thirsty.thirst < 0.9, served, output)
+            self.assertEqual(bool(w.government.step_services), served, output)
 
 
 class ValidationAndServerTests(unittest.TestCase):

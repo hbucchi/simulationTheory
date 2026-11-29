@@ -49,3 +49,31 @@ cash); part of GDP is neither consumed nor invested (unsold stock and waste).
 - `diag_q.py`, `diag_capital.py`, `diag_capgoods.py`: per-industry q and K/VA; capital goods supply and use.
 - `diag_deaths2.py`, `diag_dying.py`: who is about to die and why.
 - Runs: `l3*` (λ = 3, before), `k10*` (capital intensity 10, step by step), `lam*` (λ = 2 and 2.5), `final_*` (after).
+
+## Follow-up: waste, and the paradox of thrift
+
+`diag_gap.py` splits value added into consumption, investment, stock built up and goods thrown away.
+With the calibration above, **27% of value added expired unsold** (electricity 65% of its output; media, meat,
+fast food, telecom, healthcare). Two causes:
+
+1. **Perishable inputs kept for weeks.** Firms kept 20 days of every input at full capacity, including
+   electricity that keeps 20 days. Electricity producers that also owned a media plant hoarded their own output
+   for it, offered none for sale (the price sat at its 3× cap), and downstream industries (electronics,
+   plastics, telecom) stood idle without it. **Fix:** a perishable input is kept for at most half its shelf
+   life (`economy.INPUT_SHELF_SHARE`). Waste fell to **8–15%** of value added.
+2. **Stock made ahead by capacity, not sales.** Tested in `diag_variants.py` (seed 12, 240 days):
+
+   | Variant | Labour used | Deprivation | Waste |
+   |---|---|---|---|
+   | base (by capacity, perishable inputs capped) — **shipped** | 99–100% | 0–2% | 5–15% |
+   | produce to demand (output and inputs follow sales) | 23–85% | up to 17% | 1–10% |
+   | output by sales, inputs by capacity | 44–100% | up to 21% | 1–15% |
+   | perishables only by sales | 51–100% | up to 17% | 1–8% |
+
+   Every produce-to-demand variant set off a **Keynesian spiral** (the paradox of thrift): firms that only
+   replace what sold hire fewer people, who then buy less. Nothing here turns owners' profits back into
+   spending, so overproduction was what kept incomes up. Producing to demand is kept as a **scenario**
+   (`produce_to_demand`, off by default, explained on click); the missing mechanism (profits spent or
+   invested, credit) goes to the backlog as a root cause.
+
+`stability_450_v3.txt`: four seeds, 450 days, with public-works services and policy reach: no deaths.

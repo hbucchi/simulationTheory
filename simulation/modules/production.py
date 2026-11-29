@@ -32,6 +32,7 @@ class Production(Module):
         jobs = {g: world.usable_jobs(agent, g) for g in agent.assets if g in GOODS}
         agent.labor_need = sum(jobs.values())
         agent.output_capacity = {g: world.asset_output(g, shares) for g, shares in agent.assets.items() if g in GOODS}
+        agent.input_plan = {g: world.planned_output(g, shares) for g, shares in agent.assets.items() if g in GOODS}
         # Labour goes to the industry where it creates the most value first
         # (productivity x (price - inputs)), then the next, until it runs out.
         recipes = world.rules.inputs

@@ -362,6 +362,32 @@ RULES = {
                "5–10% a year.",
         "setting": "Setup → Industry catalog (jobs per asset, units per labour, new asset share costs).",
     },
+    "public_works": {
+        "title": "What public works produce",
+        "what": "Labour the government hires (labour bought each day, and public works paid from leftover cash) "
+                "produces public services: each unit relieves the need people suffer from most (by urgency: thirst, "
+                "then hunger, health, ...), most in need first, at half what the same labour makes in that industry "
+                "(no plant or inputs behind it), like a public service policy. Or nothing: jobs only.",
+        "why": "Governments in real crises hire people to run water, clinics and kitchens: the New Deal's Works "
+               "Progress Administration built water systems; India's job guarantee builds wells. Keynes's "
+               "'digging holes' shows that income alone lifts demand, but output that reaches people does more. "
+               "In the 2026 policy game, 69 people were paid to produce nothing while others died of thirst.",
+        "setting": "Government → Spending strategy: public works produce.",
+    },
+    "produce_to_demand": {
+        "title": "Producing to demand (a scenario)",
+        "what": "Off (the default): a firm makes stock ahead until it holds a month of its full capacity (half the "
+                "shelf life of a perishable good); its perishable inputs are kept for at most half their shelf life. "
+                "On: it stops once it holds a month of its share of what the market recently bought, and buys inputs "
+                "for that plan only.",
+        "why": "Switch it on to see the paradox of thrift (Keynes 1936). Owners here spend little of their profits, "
+               "so when firms only replace what sold, they hire fewer people, who then buy less, and so on: "
+               "employment fell to half and deprivation rose within six months. Real economies avoid the spiral "
+               "because profits are spent or invested, credit and government spending fill gaps, and firms plan "
+               "on expected, not past, sales. Off, firms keep everyone busy but about a tenth of output (mostly "
+               "perishables) goes to waste.",
+        "setting": "Setup → Industries and layers: production buffer, produce to demand.",
+    },
     "delivery": {
         "title": "Delivery beyond the trading radius",
         "what": "A buyer can order from a seller beyond the trading radius; the price rises by the delivery cost (5%) "

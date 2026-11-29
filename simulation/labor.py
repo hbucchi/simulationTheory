@@ -38,6 +38,7 @@ REVENUE_DAYS = 30
 
 
 from . import economy, penalties
+from .policies import deliver_public_services
 
 from .rules import NEEDS as NEEDS_FOR_WELLBEING
 from .rules import Rules as _Rules
@@ -307,6 +308,7 @@ class LaborMarket:
             a.main_good = max(jobs, key=jobs.get) if jobs and max(jobs.values()) > 0 else None
             a.labor_need = sum(jobs.values())
             a.output_capacity = {g: world.asset_output(g, s) for g, s in a.assets.items() if g in economy.GOODS}
+            a.input_plan = {g: world.planned_output(g, s) for g, s in a.assets.items() if g in economy.GOODS}
             for g, j in jobs.items():
                 jobs_by_good[g] = jobs_by_good.get(g, 0) + j
             own_skill = skill(a, a.main_good, rules) if a.main_good else 1.0
@@ -585,7 +587,8 @@ class LaborMarket:
     def _public_works(world, offers, remaining, wanted, stats, budget=math.inf):
         """The government hires up to ``wanted`` units of the labour nobody else hired, at each
         worker's asking wage, spending at most ``budget`` (cash the treasury has: callers pass
-        what is affordable). Returns the units hired."""
+        what is affordable). With public_works_output "services" their work relieves the needs of
+        the people most in need (policies.deliver_public_services). Returns the units hired."""
         gov = world.government
         hired = 0.0
         for worker in offers:
@@ -608,6 +611,9 @@ class LaborMarket:
             remaining[worker] -= units
             hired += units
             gov.labor_bought += units
+        if hired > 1e-9 and gov.public_works_output == "services":
+            for need, relief in deliver_public_services(world, hired).items():
+                gov.step_services[need] = gov.step_services.get(need, 0.0) + relief
         return hired
 
     @staticmethod

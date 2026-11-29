@@ -504,6 +504,10 @@
             <label>Unemployment benefit <span><input data-policy="benefit_rate" data-scale="100" type="number" min="0" max="1000" step="5"> % of the wage</span></label>
             <label>Cash left over: repay debt early <span><input data-policy="surplus_repay_debt" data-scale="100" type="number" min="0" max="100" step="5"> % of treasury cash a day</span></label>
             <label>… then hire idle labour (public works) <span><input data-policy="surplus_public_works" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left</span></label>
+            <label>Public works produce <span><select data-policy="public_works_output" data-choice="1">
+              <option value="services">public services for those most in need (water, health, …)</option>
+              <option value="nothing">nothing: jobs only (“digging holes”)</option></select>
+              <button type="button" class="why-rule" data-rule="public_works">?</button></span></label>
             <label>… then pay out equally to everyone <span><input data-policy="surplus_transfers" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left (the rest is kept)</span></label>
           </div>
           <h4 class="gov-sub">Central bank <button type="button" class="why-rule" data-rule="taylor">Why the Taylor rule</button>

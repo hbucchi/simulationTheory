@@ -329,6 +329,14 @@ class Rules:
     # (0 = no limit).
     max_output_stock: int = 200
     output_buffer_steps: int = 30
+    # Produce to demand (a scenario, off by default): the buffer above is output_buffer_steps days
+    # of the owner's share of the market's recent sales (its plant's share of the industry's
+    # capacity), not of its own full capacity, and input buffers follow the same plan. With no
+    # mechanism that turns owners' profits back into spending, firms that only replace what sold
+    # hire fewer people, who then buy less: employment fell to 40-50% and deprivation rose (a
+    # Keynesian paradox-of-thrift spiral). Off: firms stock ahead by capacity, and some perishable
+    # output goes to waste (about 10% of GDP).
+    produce_to_demand: bool = False
     # Industries whose value added per unit of labour is below the wage stop hiring. Off by
     # default: while prices adjust, a high wage can stop cheap essentials (water) and starve agents.
     profit_check: bool = False
@@ -429,6 +437,11 @@ class Rules:
     surplus_repay_debt: float = 1.0
     surplus_public_works: float = 1.0
     surplus_transfers: float = 0.0
+    # What public works (labour the government hires: labour bought each day and leftover cash)
+    # produce: "services" = public services that relieve the need people suffer from most (water,
+    # health, ...), neediest first, as a public service policy would; "nothing" = jobs only (Keynes's
+    # "digging holes": income without output).
+    public_works_output: str = "services"
 
     # Banking (see banking.py). Banks are an industry ("banking"): its plant is built from capital
     # goods, runs on labour and electricity and makes the banking services that loans use up
@@ -1099,6 +1112,7 @@ LIMITS = {
     "benefit_rate": (0, 10, "float"),
     "surplus_repay_debt": (0, 1, "float"),
     "surplus_public_works": (0, 1, "float"),
+    "public_works_output": (("services", "nothing"), None, "choice"),
     "surplus_transfers": (0, 1, "float"),
     "commerce_enabled": (None, None, "bool"),
     "industries_enabled": (None, None, "bool"),
@@ -1134,6 +1148,7 @@ LIMITS = {
     "cost_floor": (None, None, "bool"),
     "max_output_stock": (0, 1e9, "int"),
     "output_buffer_steps": (0, 100000, "int"),
+    "produce_to_demand": (None, None, "bool"),
     "profit_check": (None, None, "bool"),
     "labor_priority": (("value", "even"), None, "choice"),
     "gov_min_rate": (0, 10, "float"),

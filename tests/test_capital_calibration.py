@@ -94,6 +94,37 @@ class ShutdownRuleTests(unittest.TestCase):
         self.assertAlmostEqual(w.stock_factor["telecom"], 1.0)
 
 
+class ProduceToDemandTests(unittest.TestCase):
+    def test_producers_stock_ahead_by_their_share_of_sales_not_their_capacity(self):
+        w = world(produce_to_demand=True)
+        owner = w.create_agent(needs=CALM, money=0, labor_capacity=1, assets={"grain": 1}, inventory=EMPTY)
+        out = w.asset_output("grain", 1)
+        days = w.rules.output_buffer_steps
+        w.market_flows = {"grain": (out * 0.1, out * 0.1, out)}       # the market buys a tenth of capacity
+        owner.inventory.add("grain", int(out * 0.1 * days) + 1)        # a month of its sales on hand
+        self.assertEqual(w.usable_jobs(owner, "grain"), 0.0)
+        w.rules.produce_to_demand = False                               # by capacity it would keep going
+        self.assertGreater(w.usable_jobs(owner, "grain"), 0.0)
+
+    def test_input_buffers_follow_planned_output_and_perishable_inputs_are_kept_briefly(self):
+        from simulation import economy
+        w = world(produce_to_demand=True)
+        rules = w.rules
+        owner = w.create_agent(needs=CALM, money=0, assets={"media": 1}, inventory=EMPTY)
+        cap = w.asset_output("media", 1)
+        w.market_flows = {"media": (cap * 0.1, cap * 0.1, cap)}
+        owner.output_capacity = {"media": cap}
+        owner.input_plan = {"media": w.planned_output("media", 1)}
+        self.assertAlmostEqual(owner.input_plan["media"], cap * 0.1)
+        life = rules.shelf_life["electricity"]                         # 20 days: kept for 10
+        days = min(rules.input_buffer_steps, life * economy.INPUT_SHELF_SHARE)
+        per = rules.inputs["media"]["electricity"]
+        import math
+        self.assertEqual(economy.input_target(owner, "electricity", rules), math.ceil(round(cap * 0.1 * per * days, 9)))
+        owner.input_plan = {}                                           # no plan: full capacity
+        self.assertEqual(economy.input_target(owner, "electricity", rules), math.ceil(round(cap * per * days, 9)))
+
+
 class ProjectSizeTests(unittest.TestCase):
     def test_projects_are_sized_to_the_capital_goods_on_offer(self):
         w = world(investing_enabled=True)

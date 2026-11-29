@@ -422,18 +422,32 @@ def _need_gap(agent, resource, rules):
     return level - rules.target_level + 1e-6 if level >= rules.target_level else 0.0
 
 
+# A perishable input is kept for at most this share of its shelf life of use (or it rots in store).
+INPUT_SHELF_SHARE = 0.5
+
+
 def input_target(agent, resource, rules=DEFAULT_RULES):
     """Units of ``resource`` the agent keeps as industry input: input_buffer_steps steps of what its
-    secondary industries use at full capacity (agent.output_capacity). 0 if it uses none."""
-    # Worked out for all inputs at once and cached until output_capacity (set each step) changes.
-    capacity = agent.output_capacity
+    secondary industries plan to make (agent.input_plan: their share of the market's sales, see
+    World.planned_output; full capacity, agent.output_capacity, where no plan is set), at most
+    INPUT_SHELF_SHARE of the input's shelf life of it. 0 if it uses none."""
+    # Worked out for all inputs at once and cached until the plan (set each step) changes.
+    capacity = agent.input_plan or agent.output_capacity
     cached = agent.__dict__.get("_input_targets")
     if cached is None or cached[0] is not capacity or cached[1] is not rules:
         use = {}
         for g, cap in capacity.items():
             for item, per_unit in rules.inputs.get(g, {}).items():
                 use[item] = use.get(item, 0) + cap * per_unit
-        targets = {item: math.ceil(round(u * rules.input_buffer_steps, 9)) for item, u in use.items() if u > 0}
+        targets = {}
+        for item, u in use.items():
+            if u <= 0:
+                continue
+            days = rules.input_buffer_steps
+            life = rules.shelf_life.get(item, 0) if rules.expiry_enabled else 0
+            if life:
+                days = min(days, life * INPUT_SHELF_SHARE)
+            targets[item] = math.ceil(round(u * days, 9))
         cached = (capacity, rules, targets)
         agent._input_targets = cached
     return cached[2].get(resource, 0)

@@ -39,7 +39,7 @@ policy rate, no capital or reserve rules and no lender of last resort.
 """
 
 POLICY = ("min_wage", "min_rate", "labor_purchase", "capital_ratio", "tax_production", "tax_wage", "tax_profit",
-          "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
+          "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "public_works_output", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
           "llr_penalty", "bonds_enabled", "debt_limit", "bond_spread", "bond_days", "pay_period",
           "min_contract_days", "severance_rate",
           "taylor_enabled", "inflation_target", "neutral_rate", "taylor_unemployment", "bond_risk_max")
@@ -74,6 +74,7 @@ class Government:
         self._policy = {"min_rate": min_rate, "labor_purchase": labor_purchase, "capital_ratio": capital_ratio,
                         "min_wage": 0.0, "tax_production": 0.0, "tax_wage": 0.0, "tax_profit": 0.0, "benefit_rate": 0.0,
                         "surplus_repay_debt": 0.0, "surplus_public_works": 0.0, "surplus_transfers": 0.0,
+                        "public_works_output": "nothing",
                         "savings_to_bonds": False, "bond_issue_mode": "cover_spending", "bond_issue_month": 0.0,
                         "money_financing": False,
                         "reserve_requirement": 0.0, "reserve_rate": 0.0,
@@ -101,6 +102,8 @@ class Government:
         self.spend_by_day = []      # {public_works, benefits, ...} per day (last 30 days)
         self.committed_by_day = []  # committed spending per day (last 30 days; see committed_daily)
         self.step_surplus = 0.0     # spent today by the leftover-cash rule
+        self.services_by_day = []   # {need: relief} public works delivered each of the last 30 days
+        self.step_services = {}     # ... today
         self.planning_rate = None   # policy rate firms price on (follows min_rate slowly; daily)
         self.approval = 0.5         # 0..1 government approval rating (foundation for elections)
         self.approval_breakdown = {"wellbeing": 0.5, "employment": 0.5, "inflation": 0.5, "taxes": 0.5}
@@ -122,6 +125,7 @@ class Government:
                    savings_to_bonds=rules.savings_to_bonds, bond_issue_mode=rules.bond_issue_mode,
                    bond_issue_month=rules.bond_issue_month, money_financing=rules.money_financing,
                    surplus_public_works=rules.surplus_public_works, surplus_transfers=rules.surplus_transfers,
+                   public_works_output=rules.public_works_output,
                    reserve_requirement=rules.reserve_ratio, reserve_rate=rules.reserve_rate,
                    lender_of_last_resort=rules.lender_of_last_resort, llr_penalty=rules.llr_penalty,
                    bonds_enabled=rules.gov_bonds_enabled, debt_limit=rules.gov_debt_limit,
@@ -147,6 +151,7 @@ class Government:
     money_financing = _policy("money_financing")
     surplus_public_works = _policy("surplus_public_works")
     surplus_transfers = _policy("surplus_transfers")
+    public_works_output = _policy("public_works_output")
     reserve_requirement = _policy("reserve_requirement")
     reserve_rate = _policy("reserve_rate")
     lender_of_last_resort = _policy("lender_of_last_resort")
@@ -203,6 +208,9 @@ class Government:
         self.committed_by_day.append(max(0.0, sum(v for k, v in self.step_spent.items() if k != "debt_repaid")
                                          - self.step_surplus))
         del self.committed_by_day[:-30]
+        self.services_by_day.append(self.step_services)
+        del self.services_by_day[:-30]
+        self.step_services = {}
         self.step_revenue = {t: 0.0 for t in TAXES}
         self.step_spent = {k: 0.0 for k in SPENDING}
         self.step_surplus = 0.0
@@ -379,6 +387,9 @@ class Government:
                 "llr_outstanding": round(self.llr_outstanding, 2), "llr_lent": round(self.llr_lent, 2),
                 "cb_income": round(self.cb_income, 2),
                 "policies": self.policies.to_dict(),
+                # Relief public works delivered over the last 30 days, by need (public_works_output).
+                "public_services_month": {n: round(sum(d.get(n, 0.0) for d in self.services_by_day), 3)
+                                          for n in sorted({n for d in self.services_by_day for n in d})},
                 "taylor": self.taylor_last,
                 "debt": self.debt.to_dict(world) if world is not None else None,
                 "policy_options": POLICY_OPTIONS,

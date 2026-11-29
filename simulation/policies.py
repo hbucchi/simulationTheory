@@ -12,13 +12,16 @@ A player designs fiscal spending as a list of policies, each with:
 - ``audience``: who may receive it (see AUDIENCES);
 - ``share``: for "low_income", the poorest share of agents by income (0.2 = bottom 20%);
 - ``budget``: money per month (spent evenly, a month's budget / month_steps per day);
-  0 = as much as needed (while the treasury lasts);
+  0 = as much as needed: what covering everyone in the audience costs today (an entitlement),
+  borrowed like any planned spending when the treasury is short and bonds are allowed;
 - ``distribution``: "equal" (everyone in the audience gets the same) or "neediest" (cash: the
   poorest first, raised to a common level; goods and services: the most in need first).
 
 Policies only spend what the treasury holds, in list order: the first is funded first, so a
 player who promises more than taxes bring in sees the later policies underfunded. Each policy
-records what it spent, to how many agents, and the share of its budget it could pay.
+records what it spent, how many agents were eligible and how many it reached, what covering all
+of them would have cost (food and water gaps, goods or labour wanted) and the gap it left
+unfunded, and the share of its budget it could pay.
 """
 import math
 
@@ -56,9 +59,12 @@ class Policy:
         self.spent = 0.0            # all it has spent
         self.daily = []             # money spent on each of the last MONTH days
         self.recipients = 0         # agents it reached yesterday
+        self.eligible = 0           # agents in its audience yesterday
+        self.coverage = None        # what covering everyone eligible would have cost yesterday (None: no measure)
+        self.gap = None             # ... minus what it spent: left unfunded
         self.delivered = 0.0        # units (goods) or relief (service) handed out yesterday
         self.hired = 0.0            # labour units hired yesterday (service)
-        self.funded = 1.0           # share of yesterday's budget it could pay
+        self.funded = 1.0           # share of yesterday's budget (or, as needed, of the coverage) it could pay
 
     def update(self, **fields):
         for k, v in fields.items():
@@ -77,7 +83,10 @@ class Policy:
                 "audience": self.audience, "share": self.share, "good": self.good, "need": self.need,
                 "budget": self.budget, "distribution": self.distribution,
                 "spent": round(self.spent, 2), "spent_month": round(sum(self.daily), 2),
-                "recipients": self.recipients, "delivered": round(self.delivered, 3),
+                "recipients": self.recipients, "eligible": self.eligible,
+                "coverage": round(self.coverage, 2) if self.coverage is not None else None,
+                "gap": round(self.gap, 2) if self.gap is not None else None,
+                "delivered": round(self.delivered, 3),
                 "hired": round(self.hired, 3), "funded": round(self.funded, 3)}
 
 
@@ -111,15 +120,17 @@ class Policies:
         prices = world.current_prices()
         for p in self.items:
             p.recipients, p.delivered, p.hired = 0, 0.0, 0.0
-            want = p.budget / world.rules.month_steps if p.budget > 0 else math.inf
             people = audience(world, p, prices, remaining)
-            if people and want != math.inf:
-                # Short of taxes: sell bonds for this policy's budget today (if allowed). A policy
-                # paid "as needed" (budget 0) spends only what taxes bring in: an open-ended promise
-                # financed with debt would borrow without end.
+            p.eligible = len(people)
+            p.coverage = coverage_cost(world, p, people, prices, offers) if people else 0.0
+            # A month's budget spread over its days, or "as needed": what covering everyone costs
+            # today (an entitlement; 0 where the policy has no measure of need, e.g. cash for all).
+            want = p.budget / world.rules.month_steps if p.budget > 0 else (p.coverage or 0.0)
+            if people and want > 1e-9:
+                # Short of taxes: sell bonds for today's spending (if bonds are allowed).
                 gov.borrow_for(world, want)
             spent = 0.0
-            if people and gov.treasury > 1e-6:
+            if people and want > 1e-9 and gov.treasury > 1e-6:
                 limit = min(want, gov.treasury)
                 if p.kind == "cash":
                     spent = _cash(world, p, people, limit, prices)
@@ -130,12 +141,34 @@ class Policies:
             p.spent += spent
             p.daily.append(spent)
             del p.daily[:-MONTH]
-            if not people:
+            p.gap = max(0.0, p.coverage - spent) if p.coverage is not None else None
+            if not people or want <= 1e-9:
                 p.funded = 1.0                              # nobody to pay today
-            elif want == math.inf:
-                p.funded = 1.0 if gov.treasury > 1e-6 else 0.0   # "as needed": did the money run out?
             else:
                 p.funded = min(1.0, spent / want)
+
+
+def coverage_cost(world, p, people, prices, offers=None):
+    """What covering everyone in ``people`` would cost today, or None where the policy has no
+    measure of need: cash for those who can't afford food and water, their gaps; goods, the units
+    they need x the price; a service, the labour that would bring them all to the target level
+    x the wage."""
+    rules = world.rules
+    if p.kind == "cash":
+        if p.audience != "cant_afford":
+            return None
+        return sum(max(0.0, _food_gap(x, prices, rules)) for x in people)
+    if p.kind == "goods":
+        if p.good not in prices:
+            return None
+        return sum(_goods_wanted(world, p, x) for x in people) * prices[p.good]
+    if p.kind == "service" and p.need:
+        per_labor = service_relief_per_labor(world, p.need)
+        if per_labor <= 0:
+            return None
+        labour = sum(max(0.0, getattr(x, p.need) - rules.target_level) for x in people) / per_labor
+        return labour * world.labor.wage
+    return None
 
 
 def _need_of(world, p):
@@ -200,8 +233,6 @@ def _cash(world, p, people, limit, prices):
             spent += amount
             p.recipients += 1
         return spent
-    if limit == math.inf:
-        return 0.0          # "as needed" only makes sense for the food and water gap
     if p.distribution == "equal":
         each = limit / len(people)
         for x in people:
@@ -240,7 +271,7 @@ def _goods(world, p, people, limit, prices):
     price = prices[good]
     if price <= 0:
         return 0.0
-    units = int(limit // price) if limit != math.inf else sum(_goods_wanted(world, p, x) for x in people)
+    units = int(math.floor(limit / price + 1e-9))
     if units <= 0:
         return 0.0
     sellers = sorted(((o, economy.spare(o, good, rules, world.scarcity)) for o in world.agents),
@@ -363,6 +394,41 @@ def _service(world, p, people, limit, offers, remaining, stats):
     p.delivered = hired * per_labor - relief
     p.hired = hired
     return spent
+
+
+def deliver_public_services(world, labour):
+    """What public works produce (government.public_works_output == "services"): each unit of labour
+    hired relieves, as a public service would (service_relief_per_labor), the need people suffer
+    from most (the urgency-weighted total above the target level among those above the seek
+    threshold), neediest first; then the next need, until the labour is used up or nobody in need
+    is left. Returns {need: relief delivered}."""
+    rules = world.rules
+    needs = [n for n in rules.consumer_needs if n != "sleep" and service_relief_per_labor(world, n) > 0]
+    delivered = {}
+    while labour > 1e-9:
+        gaps = {}
+        for n in needs:
+            gap = sum(getattr(a, n) - rules.target_level for a in world.agents if getattr(a, n) > rules.seek_threshold)
+            if gap > 1e-9:
+                gaps[n] = gap * rules.need_priority.get(n, 1.0)
+        if not gaps:
+            break
+        need = max(gaps, key=gaps.get)
+        per_labor = service_relief_per_labor(world, need)
+        relief, given = labour * per_labor, 0.0
+        for a in sorted((a for a in world.agents if getattr(a, need) > rules.seek_threshold),
+                        key=lambda a: getattr(a, need), reverse=True):
+            if relief - given <= 1e-9:
+                break
+            give = min(relief - given, getattr(a, need) - rules.target_level)
+            setattr(a, need, getattr(a, need) - give)
+            given += give
+        if given <= 1e-9:
+            break
+        delivered[need] = delivered.get(need, 0.0) + given
+        labour -= given / per_labor
+        needs.remove(need)          # (everyone in need of it is now at the target)
+    return delivered
 
 
 def clean(spec):

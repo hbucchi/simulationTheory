@@ -87,6 +87,7 @@ class Agent:
         self.assets = {}  # good -> shares of productive assets owned
         self.labor_need = 0.0  # labour its assets use per step at full capacity (Production)
         self.output_capacity = {}  # good -> units its assets make per step when fully staffed
+        self.input_plan = {}       # good -> units its assets plan to make a day (World.planned_output)
         # Labour (set each step by the labour market, labor.py).
         self.labor_capacity = 0.5   # most labour it can give per step when fully efficient
         self.efficiency = 1.0

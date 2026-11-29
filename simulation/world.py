@@ -112,6 +112,7 @@ class World:
         self.price_multiplier = {r: 1.0 for r in economy.RESOURCES}
         self.stock_factor = {r: 1.0 for r in economy.RESOURCES}     # inventory factor (cost prices)
         self.at_cost_floor = {}      # goods whose cost price is held at their variable cost (shutdown rule)
+        self.market_flows = {}       # good -> (sales a day, sales a day for stock targets, capacity a day)
         self._dep_prices = None      # yesterday's prices: what assets are worth for depreciation
         # Concentration of each resource's available (sellable) supply: 0 even, 1 one holder.
         self.concentration = {r: 0.0 for r in economy.RESOURCES}
@@ -641,6 +642,7 @@ class World:
                 self.price_multiplier[r] += rules.price_adjust_speed * (target - self.price_multiplier[r])
             else:
                 self.price_multiplier[r] = 1.0
+        self.measure_market_flows()
         self.update_stock_factors(spare_by_good)
         self.update_distress()
         if rules.price_mode == "cost":
@@ -686,6 +688,17 @@ class World:
         """Labour per step ``shares`` of a ``good`` asset can employ right now."""
         return shares * self.asset_labor_now[good]
 
+    def planned_output(self, good, shares):
+        """Units a day that ``shares`` of ``good``'s plant plan to sell: with rules.produce_to_demand,
+        their share of the industry's capacity x the market's recent sales a day (at least
+        stock_min_flow_share of capacity; see measure_market_flows), at most what they can make;
+        otherwise (or before any market is measured) their full capacity."""
+        own = self.asset_output(good, shares)
+        flow = self.market_flows.get(good) if self.rules.produce_to_demand else None
+        if flow and flow[2] > 0:
+            return min(own, flow[1] * own / flow[2])
+        return own
+
     def usable_jobs(self, agent, good):
         """Labour per step the agent's ``good`` industry can use right now: what its asset
         shares employ, cut to what its inputs in stock (plus input credit) can keep busy.
@@ -693,7 +706,9 @@ class World:
         0 (the industry doesn't work, so its labour goes where output is wanted) when:
         - it doesn't pay: value added per unit of labour is below the wage (self.profitable);
         - unsold output is piling up: the owner holds rules.max_output_stock units, or more than
-          rules.output_buffer_steps steps of this industry's output beyond its own input buffer."""
+          rules.output_buffer_steps days of its share of the market's recent sales (its plant's share
+          of the industry's capacity x the sales per day: produce to demand, not to capacity) beyond
+          its own input buffer; a perishable good at most half its shelf life of them."""
         if not self.rules.industries_enabled or not self.profitable.get(good, True):
             return 0.0   # (no industries module: nothing is made)
         rules = self.rules
@@ -710,7 +725,7 @@ class World:
             life = rules.shelf_life.get(good, 0) if rules.expiry_enabled else 0
             if life:
                 days = min(days, life * PERISHABLE_BUFFER)
-            buffer = max(least, self.asset_output(good, shares) * days)
+            buffer = max(least, self.planned_output(good, shares) * days)
             if held >= buffer + economy.input_target(agent, good, rules):
                 return 0.0
         # Owners of a good that goes to waste make less of it for a while (sell-through: the share
@@ -803,6 +818,25 @@ class World:
             prices[g] = max(prices[g], floor)
         return prices
 
+    def measure_market_flows(self):
+        """Per good: (recent sales per day, full capacity per day of all its plant). Sales = what was
+        consumed, used up as industry inputs and built into new plant, averaged over the last 30 days,
+        and at least stock_min_flow_share of the capacity (so a new market isn't read as no market).
+        Used by the inventory factor and by how much stock producers make ahead (usable_jobs)."""
+        rules = self.rules
+        recent = list(islice(self.recorder.history, max(0, len(self.recorder.history) - 30), None))
+        days = max(1, len(recent))
+        capacity = {}
+        for a in self.agents:
+            for g, shares in a.assets.items():
+                capacity[g] = capacity.get(g, 0.0) + self.asset_output(g, shares)
+        flows = {}
+        for g in rules.active_goods:
+            used = sum(s["consumed"].get(g, 0) + s.get("used", {}).get(g, 0) + s.get("invested", {}).get(g, 0)
+                       for s in recent) / days
+            flows[g] = (used, max(used, rules.stock_min_flow_share * capacity.get(g, 0.0), 1e-6), capacity.get(g, 0.0))
+        self.market_flows = flows
+
     def update_stock_factors(self, spare_by_good):
         """Inventory factor per good: sellers' unsold stock vs stock_target_days of its flow (recent
         use: consumption + industry use + capital goods built into plant, over 30 days; at least
@@ -813,16 +847,10 @@ class World:
         rules = self.rules
         if rules.price_mode != "cost":
             return
-        recent = list(islice(self.recorder.history, max(0, len(self.recorder.history) - 30), None))
-        days = max(1, len(recent))
-        capacity = {}
-        for a in self.agents:
-            for g, shares in a.assets.items():
-                capacity[g] = capacity.get(g, 0.0) + self.asset_output(g, shares)
+        if any(g not in self.market_flows for g in rules.active_goods):
+            self.measure_market_flows()
         for g in rules.active_goods:
-            used = sum(s["consumed"].get(g, 0) + s.get("used", {}).get(g, 0) + s.get("invested", {}).get(g, 0)
-                       for s in recent) / days
-            flow = max(used, rules.stock_min_flow_share * capacity.get(g, 0.0), 1e-6)
+            used, flow, _ = self.market_flows[g]
             held = sum(spare_by_good.get(g, {}).values())
             if held <= 0 and used <= 1e-9:
                 target = 1.0              # nothing made, nothing sold: no signal either way
