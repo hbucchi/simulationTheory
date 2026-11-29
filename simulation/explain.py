@@ -379,12 +379,27 @@ RULES = {
         "what": "Labour the government hires (labour bought each day, and public works paid from leftover cash) "
                 "produces public services: each unit relieves the need people suffer from most (by urgency: thirst, "
                 "then hunger, health, ...), most in need first, at half what the same labour makes in that industry "
-                "(no plant or inputs behind it), like a public service policy. Or nothing: jobs only.",
+                "(no plant or inputs behind it), like a public service policy. Or infrastructure: a stock that wears "
+                "out 3% a year and raises every industry's productivity by (1 + stock ÷ (people × 30)) ^ 0.1. Or "
+                "nothing: jobs only.",
         "why": "Governments in real crises hire people to run water, clinics and kitchens: the New Deal's Works "
                "Progress Administration built water systems; India's job guarantee builds wells. Keynes's "
                "'digging holes' shows that income alone lifts demand, but output that reaches people does more. "
                "In the 2026 policy game, 69 people were paid to produce nothing while others died of thirst.",
         "setting": "Government → Spending strategy: public works produce.",
+    },
+    "levers": {
+        "title": "Wage subsidies, investment credits and an income floor",
+        "what": "Wage subsidy: the treasury pays that share of every wage firms pay, so they can afford more "
+                "labour. Investment tax credit: the treasury refunds that share of what a new plant costs, so plants "
+                "are worth building at a lower q. Minimum income guarantee: anyone whose cash would last fewer than "
+                "N days of their living costs is topped up to it. All are paid from the treasury, with bonds by your "
+                "funding strategy, and shown as subsidies or transfers in the budget.",
+        "why": "Each is a standard tool: wage subsidies kept workers employed in the 2020 pandemic (Germany's "
+               "Kurzarbeit, the UK furlough scheme); investment tax credits are used to pull investment forward "
+               "(the US Inflation Reduction Act); minimum income schemes are the safety net in most of Europe. "
+               "Each has a cost and side effects to discover: who gains, what it does to wages and prices.",
+        "setting": "Government → Spending strategy.",
     },
     "settle": {
         "title": "A settled start",

@@ -29,24 +29,54 @@ def claimed_capital_goods(world):
     return claimed
 
 
+def credit_rate(world):
+    """Share of what new plant costs the treasury refunds (government.investment_credit; 0 when off)."""
+    gov = world.government
+    return gov.investment_credit if gov.enabled else 0.0
+
+
 def ranked_builds(world, prices, asset_prices):
     """[(good, q, cost of one share)] for goods worth building (q >= build_min_q), best q first.
-    Worked out once per step (fresh outside a step)."""
+    q is the value of a share over what it costs after the investment tax credit. Worked out once per
+    step (fresh outside a step)."""
     cache = world._step_cache
     if cache and "builds" in cache:
         return cache["builds"]
     out = []
+    net = 1 - credit_rate(world)
     for good in world.rules.active_goods:
         cost = world.build_cost_money(good, prices)
         if not cost or cost <= 0:
             continue
-        q = asset_prices[good] / cost
+        q = asset_prices[good] / (cost * net)
         if q >= world.rules.build_min_q and q > 0:
             out.append((good, q, cost))
     out.sort(key=lambda t: t[1], reverse=True)
     if cache is not None:
         cache["builds"] = out
     return out
+
+
+def refund_credit(world, agent, cost, company=False):
+    """Investment tax credit: the treasury refunds credit_rate of a new project's cost (cash, or
+    bonds by the funding strategy; what it can't pay is lost). Into company cash for retained
+    earnings. Returns the refund."""
+    rate = credit_rate(world)
+    if rate <= 0 or cost <= 0:
+        return 0.0
+    gov = world.government
+    refund = gov.affordable(world, rate * cost)
+    if refund <= 0:
+        return 0.0
+    gov.spend("subsidies", refund)
+    if company:
+        agent.company_cash += refund
+    else:
+        agent.money += refund
+    economy.earn(agent, refund, "transfers")
+    if agent.project is not None:
+        agent.project["credit"] = round(refund, 2)
+    return refund
 
 
 class Build(Module):
@@ -94,6 +124,7 @@ class Build(Module):
             need = {k: math.ceil(round(units * shares, 9)) for k, units in rules.build_cost[good].items()}
             agent.project = {"good": good, "shares": round(shares, 4), "need": need, "started": world.tick,
                              "q": round(q, 2), "borrowed": 0.0, "reinvested": round(shares * cost, 2)}
+            refund_credit(world, agent, shares * cost, company=True)
             world.log(f"{agent.name} reinvested {shares * cost:.2f} of retained earnings: building "
                       f"{shares:.2f} more {good} asset(s), needs {economy.describe(need)}")
             return True
@@ -148,6 +179,7 @@ class Build(Module):
         need = {k: math.ceil(round(units * shares, 9)) for k, units in rules.build_cost[best].items()}
         agent.project = {"good": best, "shares": round(shares, 4), "need": need, "started": world.tick,
                          "q": round(best_q, 2), "borrowed": round(borrowed, 2)}
+        refund_credit(world, agent, shares * best_cost)
         world.log(f"{agent.name} started building {shares:.2f} {best} asset(s) (worth {best_q:.1f}x their cost): "
                   f"needs {economy.describe(need)}" + (f", {borrowed:.2f} of it borrowed" if borrowed else ""))
 

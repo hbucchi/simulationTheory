@@ -39,7 +39,7 @@ policy rate, no capital or reserve rules and no lender of last resort.
 """
 
 POLICY = ("min_wage", "min_rate", "labor_purchase", "capital_ratio", "tax_production", "tax_wage", "tax_profit",
-          "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "public_works_output", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
+          "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "public_works_output", "wage_subsidy", "investment_credit", "income_floor_days", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
           "llr_penalty", "bonds_enabled", "debt_limit", "bond_spread", "bond_days", "pay_period",
           "min_contract_days", "severance_rate",
           "taylor_enabled", "inflation_target", "neutral_rate", "taylor_unemployment", "bond_risk_max",
@@ -49,7 +49,7 @@ TAXES = ("production", "wage", "profit")
 from .bonds import PublicDebt  # noqa: E402
 from .policies import AUDIENCES, DISTRIBUTIONS, KINDS, Policies  # noqa: E402
 
-SPENDING = ("public_works", "benefits", "reserve_interest", "transfers", "interest", "debt_repaid")
+SPENDING = ("public_works", "benefits", "subsidies", "reserve_interest", "transfers", "interest", "debt_repaid")
 
 POLICY_OPTIONS = {"kinds": KINDS, "audiences": AUDIENCES, "distributions": DISTRIBUTIONS}
 
@@ -80,7 +80,8 @@ class Government:
         self._policy = {"min_rate": min_rate, "labor_purchase": labor_purchase, "capital_ratio": capital_ratio,
                         "min_wage": 0.0, "tax_production": 0.0, "tax_wage": 0.0, "tax_profit": 0.0, "benefit_rate": 0.0,
                         "surplus_repay_debt": 0.0, "surplus_public_works": 0.0, "surplus_transfers": 0.0,
-                        "public_works_output": "nothing",
+                        "public_works_output": "nothing", "wage_subsidy": 0.0, "investment_credit": 0.0,
+                        "income_floor_days": 0.0,
                         "savings_to_bonds": False, "bond_issue_mode": "cover_spending", "bond_issue_month": 0.0,
                         "money_financing": False,
                         "reserve_requirement": 0.0, "reserve_rate": 0.0,
@@ -133,7 +134,8 @@ class Government:
                    savings_to_bonds=rules.savings_to_bonds, bond_issue_mode=rules.bond_issue_mode,
                    bond_issue_month=rules.bond_issue_month, money_financing=rules.money_financing,
                    surplus_public_works=rules.surplus_public_works, surplus_transfers=rules.surplus_transfers,
-                   public_works_output=rules.public_works_output,
+                   public_works_output=rules.public_works_output, wage_subsidy=rules.gov_wage_subsidy,
+                   investment_credit=rules.gov_investment_credit, income_floor_days=rules.gov_income_floor_days,
                    reserve_requirement=rules.reserve_ratio, reserve_rate=rules.reserve_rate,
                    lender_of_last_resort=rules.lender_of_last_resort, llr_penalty=rules.llr_penalty,
                    bonds_enabled=rules.gov_bonds_enabled, debt_limit=rules.gov_debt_limit,
@@ -162,6 +164,9 @@ class Government:
     surplus_public_works = _policy("surplus_public_works")
     surplus_transfers = _policy("surplus_transfers")
     public_works_output = _policy("public_works_output")
+    wage_subsidy = _policy("wage_subsidy")
+    investment_credit = _policy("investment_credit")
+    income_floor_days = _policy("income_floor_days")
     reserve_requirement = _policy("reserve_requirement")
     reserve_rate = _policy("reserve_rate")
     lender_of_last_resort = _policy("lender_of_last_resort")
@@ -284,7 +289,7 @@ class Government:
         days_s = max(1, len(sp_rows))
         scale_s = month / days_s
         outflows = {k: round(sum(r.get(k, 0.0) for r in sp_rows) * scale_s, 2)
-                    for k in ("public_works", "benefits", "interest", "transfers", "reserve_interest", "debt_repaid")}
+                    for k in ("public_works", "benefits", "subsidies", "interest", "transfers", "reserve_interest", "debt_repaid")}
         pol_days = max((len(p.daily) for p in self.policies.items), default=0)
         pol_sum = sum(sum(p.daily) for p in self.policies.items)
         outflows["policies"] = round(pol_sum * (month / pol_days), 2) if pol_days > 0 else 0.0

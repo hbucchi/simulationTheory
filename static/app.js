@@ -1165,7 +1165,7 @@ function renderGovBudgetAndApproval(g) {
 
   // 2. 30-day Monthly Budget Summary
   const bm = g.budget_month || { inflows: { production: 0, wage: 0, profit: 0, total: 0 },
-                                 outflows: { policies: 0, benefits: 0, public_works: 0, interest: 0, transfers: 0, reserve_interest: 0, total: 0 },
+                                 outflows: { policies: 0, benefits: 0, public_works: 0, subsidies: 0, interest: 0, transfers: 0, reserve_interest: 0, total: 0 },
                                  net: 0 };
   const sumEl = $("gov-monthly-summary");
   if (sumEl) {
@@ -1234,6 +1234,7 @@ function renderGovBudgetAndApproval(g) {
       ["Public spending policies", bm.outflows.policies, "var(--accent)"],
       ["Unemployment benefits", bm.outflows.benefits, "var(--sky)"],
       ["Public works (hired labour)", bm.outflows.public_works, "var(--violet)"],
+      ["Subsidies (wages, investment)", bm.outflows.subsidies || 0, "var(--s3)"],
       ["Debt interest", bm.outflows.interest, "var(--bad)"],
       ["Equal citizen transfers", bm.outflows.transfers, "var(--good)"],
       ["Central bank reserve interest", bm.outflows.reserve_interest, "var(--warn)"],
@@ -1259,6 +1260,8 @@ function renderGovBudgetAndApproval(g) {
       outEl.append(Object.assign(document.createElement("p"), { className: "field-help",
         textContent: state.government.public_works_output === "nothing"
           ? "Public works produced nothing (jobs only)."
+          : state.government.public_works_output === "infrastructure"
+          ? `Public works built infrastructure: productivity +${((state.infrastructure?.productivity_boost || 0) * 100).toFixed(1)}% in every industry.`
           : services.length
             ? "Public works delivered, last 30 days: " + services.map(([n, v]) => `${v.toFixed(1)} of ${n} relieved`).join(" · ") + "."
             : "Public works found nobody in need to serve." }));

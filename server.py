@@ -306,7 +306,8 @@ POLICY_LIMITS = {"min_wage": (0, 1e9), "min_rate": (0, 10), "labor_purchase": (0
                  "taylor_enabled": bool, "inflation_target": (-0.5, 1), "neutral_rate": (-0.5, 1),
                  "taylor_unemployment": (0, 1), "bond_risk_max": (0, 10),
                  "bond_issue_mode": ("cover_spending", "cash_buffer", "fixed"), "bond_issue_month": (0, 1e12),
-                 "public_works_output": ("services", "nothing"),
+                 "public_works_output": ("services", "infrastructure", "nothing"),
+                 "wage_subsidy": (0, 0.9), "investment_credit": (0, 0.9), "income_floor_days": (0, 360),
                  "taylor_inflation_measure": ("core", "headline"), "taylor_unemployment_measure": ("people", "labour"),
                  "money_financing": bool}
 

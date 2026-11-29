@@ -506,8 +506,13 @@
             <label>… then hire idle labour (public works) <span><input data-policy="surplus_public_works" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left</span></label>
             <label>Public works produce <span><select data-policy="public_works_output" data-choice="1">
               <option value="services">public services for those most in need (water, health, …)</option>
+              <option value="infrastructure">infrastructure that raises every industry's productivity</option>
               <option value="nothing">nothing: jobs only (“digging holes”)</option></select>
               <button type="button" class="why-rule" data-rule="public_works">?</button></span></label>
+            <label>Wage subsidy <span><input data-policy="wage_subsidy" data-scale="100" type="number" min="0" max="90" step="5"> % of the wages firms pay
+              <button type="button" class="why-rule" data-rule="levers">?</button></span></label>
+            <label>Investment tax credit <span><input data-policy="investment_credit" data-scale="100" type="number" min="0" max="90" step="5"> % of what new plant costs</span></label>
+            <label>Minimum income guarantee <span><input data-policy="income_floor_days" type="number" min="0" max="360" step="5"> days of living costs (0 = off)</span></label>
             <label>… then pay out equally to everyone <span><input data-policy="surplus_transfers" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left (the rest is kept)</span></label>
           </div>
           <h4 class="gov-sub">Central bank <button type="button" class="why-rule" data-rule="taylor">Why the Taylor rule</button>

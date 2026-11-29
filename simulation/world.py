@@ -114,6 +114,8 @@ class World:
         self.at_cost_floor = {}      # goods whose cost price is held at their variable cost (shutdown rule)
         self.market_flows = {}       # good -> (sales a day, sales a day for stock targets, capacity a day)
         self.settled_at = 0          # the day players took over (see settle)
+        self.infrastructure = 0.0    # public works labour built into infrastructure (see update_infrastructure)
+        self.infra_factor = 1.0      # the productivity boost it gives now
         self._dep_prices = None      # yesterday's prices: what assets are worth for depreciation
         # Concentration of each resource's available (sellable) supply: 0 even, 1 one holder.
         self.concentration = {r: 0.0 for r in economy.RESOURCES}
@@ -685,7 +687,31 @@ class World:
         for g in self.productivity_now:
             self.productivity_now[g] *= 1 + self.productivity_growth_per_step(g)
             self.asset_labor_now[g] *= 1 - self.labor_saving_per_step(g)
+        self.update_infrastructure()
         self.depreciate()
+
+    def infrastructure_factor(self):
+        """How much public infrastructure raises every industry's productivity:
+        (1 + stock / (agents x infrastructure_scale)) ^ infrastructure_elasticity (1 with none)."""
+        r = self.rules
+        if self.infrastructure <= 0 or r.infrastructure_elasticity <= 0:
+            return 1.0
+        people = max(1, len(self.agents))
+        return (1 + self.infrastructure / (people * r.infrastructure_scale)) ** r.infrastructure_elasticity
+
+    def update_infrastructure(self):
+        """Once a day: infrastructure wears out (infrastructure_depreciation a year), and every
+        industry's productivity moves with infrastructure_factor (built by public works with
+        government.public_works_output "infrastructure")."""
+        r = self.rules
+        if self.infrastructure > 0 and r.infrastructure_depreciation > 0:
+            self.infrastructure *= (1 - r.infrastructure_depreciation) ** (1 / self.year_steps())
+        factor = self.infrastructure_factor()
+        if abs(factor - self.infra_factor) > 1e-12:
+            ratio = factor / self.infra_factor
+            for g in self.productivity_now:
+                self.productivity_now[g] *= ratio
+            self.infra_factor = factor
 
     def year_steps(self):
         return 12 * self.rules.month_steps
@@ -1618,6 +1644,7 @@ class World:
                       if self.recorder.history else None),
             "cpi_warmup_days": self.rules.cpi_warmup_days,
             "settled_at": self.settled_at,
+            "infrastructure": {"stock": round(self.infrastructure, 2), "productivity_boost": round(self.infra_factor - 1, 4)},
             # Headline indicators of the latest day (report.py: labour force, deprivation, real wage).
             "indicators": ({k: self.recorder.history[-1].get(k) for k in
                             ("lf_unemployment", "lf_participation", "lf_employment_rate", "lf_underutilisation", "lf",

@@ -444,9 +444,26 @@ class Rules:
     surplus_transfers: float = 0.0
     # What public works (labour the government hires: labour bought each day and leftover cash)
     # produce: "services" = public services that relieve the need people suffer from most (water,
-    # health, ...), neediest first, as a public service policy would; "nothing" = jobs only (Keynes's
-    # "digging holes": income without output).
+    # health, ...), neediest first, as a public service policy would; "infrastructure" = public
+    # capital (roads, grids, ports) that raises every industry's productivity; "nothing" = jobs only
+    # (Keynes's "digging holes": income without output).
     public_works_output: str = "services"
+    # Infrastructure: a stock of public works labour that wears out infrastructure_depreciation a
+    # year; every industry's productivity is x (1 + stock / (agents x infrastructure_scale)) ^
+    # infrastructure_elasticity (the output elasticity of public capital, about 0.1: Bom and
+    # Ligthart 2014). With a scale of 30, 30 units of labour per person raise productivity 7%.
+    infrastructure_elasticity: float = 0.1
+    infrastructure_scale: float = 30.0
+    infrastructure_depreciation: float = 0.03
+    # More fiscal levers (live in the Government tab; 0 = off):
+    # - wage subsidy: the treasury pays this share of the wages firms pay (so they can afford more labour);
+    # - investment tax credit: the treasury refunds this share of what new plant costs (so more plants are
+    #   worth building: Tobin's q on the cost after the credit);
+    # - income floor: anyone whose cash would last fewer than this many days of their living costs is
+    #   topped up to it (a minimum income guarantee), paid as needed and borrowed like planned spending.
+    gov_wage_subsidy: float = 0.0
+    gov_investment_credit: float = 0.0
+    gov_income_floor_days: float = 0.0
 
     # Banking (see banking.py). Banks are an industry ("banking"): its plant is built from capital
     # goods, runs on labour and electricity and makes the banking services that loans use up
@@ -1122,7 +1139,13 @@ LIMITS = {
     "benefit_rate": (0, 10, "float"),
     "surplus_repay_debt": (0, 1, "float"),
     "surplus_public_works": (0, 1, "float"),
-    "public_works_output": (("services", "nothing"), None, "choice"),
+    "public_works_output": (("services", "infrastructure", "nothing"), None, "choice"),
+    "infrastructure_elasticity": (0, 1, "float"),
+    "infrastructure_scale": (0.01, 1e6, "float"),
+    "infrastructure_depreciation": (0, 1, "float"),
+    "gov_wage_subsidy": (0, 0.9, "float"),
+    "gov_investment_credit": (0, 0.9, "float"),
+    "gov_income_floor_days": (0, 360, "float"),
     "surplus_transfers": (0, 1, "float"),
     "commerce_enabled": (None, None, "bool"),
     "industries_enabled": (None, None, "bool"),

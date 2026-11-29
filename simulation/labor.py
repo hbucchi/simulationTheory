@@ -355,6 +355,9 @@ class LaborMarket:
         # What employers actually want to hire is what they can pay for (at last step's wage),
         # not everything their assets could employ: unfunded jobs don't push wages up.
         ref_wage = self.wage if self.wage > 0 else base
+        # A wage subsidy pays part of every wage: employers can afford more labour with the same cash.
+        if world.government.enabled and world.government.wage_subsidy > 0:
+            ref_wage *= 1 - world.government.wage_subsidy
         # (Company cash pays wages too; wages already owed don't.)
         stats["wanted"] = sum(
             min(e.labor_need - e.labor_available,
@@ -513,8 +516,10 @@ class LaborMarket:
                         "wage": worker.asking_wage, "good": good, "end_tick": world.tick + min_contract,
                     })
 
-        # Government spending (public works, then unemployment benefits; see government.py).
+        # Government spending (wage subsidy, public works, then unemployment benefits; see government.py).
         gov = world.government
+        if gov.enabled and gov.wage_subsidy > 0:
+            self._wage_subsidy(world, stats)
         if gov.enabled and gov.labor_purchase > 0:
             gov.fund(world)                       # the funding strategy's own bond sales for today
             # What hiring labor_purchase units costs at the cheapest asking wages on offer.
@@ -531,6 +536,8 @@ class LaborMarket:
             gov.fund(world)
         if gov.benefit_rate > 0:
             self._benefits(world, offers, remaining, stats)
+        if gov.enabled and gov.income_floor_days > 0:
+            self._income_floor(world, prices, stats)
         if gov.enabled and world.agents:
             # The player's spending policies (income support, give-aways, public services).
             gov.policies.run(world, offers, remaining, stats)
@@ -614,6 +621,8 @@ class LaborMarket:
         if hired > 1e-9 and gov.public_works_output == "services":
             for need, relief in deliver_public_services(world, hired).items():
                 gov.step_services[need] = gov.step_services.get(need, 0.0) + relief
+        elif hired > 1e-9 and gov.public_works_output == "infrastructure":
+            world.infrastructure += hired
         return hired
 
     @staticmethod
@@ -732,9 +741,53 @@ class LaborMarket:
         stats["benefits"] = total * scale
 
     @staticmethod
+    def _wage_subsidy(world, stats):
+        """The treasury pays employers government.wage_subsidy of the wages for today's work (cash,
+        or bonds by the funding strategy; pro rata when it can't pay it all)."""
+        gov = world.government
+        owed = {a: a.flow.get("wages_worked", 0.0) * gov.wage_subsidy for a in world.agents
+                if a.flow.get("wages_worked", 0.0) > 0}
+        total = sum(owed.values())
+        can = gov.affordable(world, total) if total > 0 else 0.0
+        if can <= 0:
+            return
+        scale = min(1.0, can / total)
+        for employer, amount in owed.items():
+            pay = amount * scale
+            gov.spend("subsidies", pay)
+            employer.money += pay
+            economy.earn(employer, pay, "transfers")
+        stats["wage_subsidy"] = total * scale
+
+    @staticmethod
+    def _income_floor(world, prices, stats):
+        """Minimum income guarantee: anyone whose money would last fewer than
+        government.income_floor_days of their living costs is topped up to it (cash, or bonds by the
+        funding strategy; pro rata when the treasury can't pay it all)."""
+        gov, rules = world.government, world.rules
+        owed = {}
+        for a in world.agents:
+            gap = gov.income_floor_days * economy.living_cost(a, prices, rules) - economy.money_of(a)
+            if gap > 1e-9:
+                owed[a] = gap
+        total = sum(owed.values())
+        can = gov.affordable(world, total) if total > 0 else 0.0
+        if can <= 0:
+            return
+        scale = min(1.0, can / total)
+        for agent, amount in owed.items():
+            pay = amount * scale
+            gov.spend("transfers", pay)
+            agent.money += pay
+            economy.earn(agent, pay, "transfers")
+        stats["income_floor"] = total * scale
+        stats["income_floor_people"] = len(owed)
+
+    @staticmethod
     def _hire(employer, worker, units, wage, stats, gov=None, payroll=None, effective=None, good=None):
         pay = units * wage
         employer.flow["wages_paid"] = employer.flow.get("wages_paid", 0.0) + pay   # a cost when worked
+        employer.flow["wages_worked"] = employer.flow.get("wages_worked", 0.0) + pay  # (wage subsidy base)
         if payroll is not None:
             # Weekly or monthly pay: earned today, paid (and taxed) on payday.
             key = (employer.id, worker.id)
