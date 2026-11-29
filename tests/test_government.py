@@ -43,7 +43,7 @@ class LabourPurchaseTests(unittest.TestCase):
 
     def test_injection_grows_the_money_supply(self):
         # No assets: no employers, so the government hires spare capacity every step.
-        world = World(seed=2, rules=Rules.from_dict({"agents": 10, "gov_labor_purchase": 1,
+        world = World(seed=2, rules=Rules.from_dict({"agents": 10, "gov_labor_purchase": 1, "money_financing": True,
                                                      "assets": NO_ASSETS}))
         world.spawn_random_agents()
         start = world.base_money()          # (cash + companies' working capital)
@@ -54,6 +54,19 @@ class LabourPurchaseTests(unittest.TestCase):
             # Base money: agents' cash plus the cash banks hold (deposits and loans only move it).
             base = world.base_money()
             self.assertAlmostEqual(base, start + world.money_issued(), places=6)   # (incl. central bank loans)
+
+    def test_without_money_financing_public_works_need_cash(self):
+        world = world_with(gov_labor_purchase=3, money_financing=False, gov_bonds_enabled=False, **FIXED)
+        [world.create_agent(needs=CALM, money=0, labor_capacity=2) for _ in range(3)]
+        world.labor.clear(world)
+        self.assertEqual(world.government.labor_bought, 0)          # an empty treasury hires nobody
+        self.assertEqual(world.government.money_created, 0)
+        world.government.treasury = 4.0                            # cash for a little labour
+        world.labor.clear(world)
+        self.assertGreater(world.government.labor_bought, 0)
+        self.assertLess(world.government.labor_bought, 3)          # only what 4.0 of cash pays for
+        self.assertAlmostEqual(world.government.treasury, 0, places=6)
+        self.assertEqual(world.government.money_created, 0)
 
     def test_no_money_is_printed_by_default(self):
         # Default policy: taxes pay for benefits and public works (balanced budget), no new money.

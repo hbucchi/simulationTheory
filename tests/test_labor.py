@@ -18,7 +18,7 @@ def world_with(**rules):
 
 class CapacityModuleTests(unittest.TestCase):
     def test_efficiency_falls_with_needs_and_depression(self):
-        rules = Rules()
+        rules = Rules.from_dict({"efficiency_onset": 0})
         agent = World(seed=1).create_agent(needs=CALM)
         self.assertEqual(labor.efficiency(agent, rules), 1)
         agent.hunger, agent.thirst = 0.5, 0.5                      # 1 - 0.3*0.5 - 0.3*0.5
@@ -27,6 +27,14 @@ class CapacityModuleTests(unittest.TestCase):
         self.assertAlmostEqual(labor.efficiency(agent, rules), 0.4)
         agent.hunger = agent.thirst = agent.sleep = agent.boredom = 1
         self.assertEqual(labor.efficiency(agent, rules), rules.min_efficiency)
+
+    def test_mild_needs_cost_no_labour_above_the_onset_they_do(self):
+        rules = Rules()                                            # efficiency_onset 0.5
+        agent = World(seed=1).create_agent(needs=CALM)
+        agent.hunger, agent.thirst = 0.5, 0.5
+        self.assertEqual(labor.efficiency(agent, rules), 1)
+        agent.hunger = 0.75                                         # half-way from onset to 1: 0.3 x 0.5
+        self.assertAlmostEqual(labor.efficiency(agent, rules), 1 - 0.15)
 
     def test_wellbeing(self):
         rules = Rules()

@@ -22,7 +22,7 @@ class Leisure(Module):
         spare = economy.money_of(agent) - budget_needed(agent, prices, world)
         if spare <= rules.min_investment:
             return
-        budget = spare * rules.leisure_rate * lavish
+        budget = spare * rules.leisure_rate * lavish * world.spend_factor()   # (saves more when real rates are high)
         radius = rules.trade_radius if rules.trade_radius > 0 else float("inf")
         for need in rules.leisure_needs:
             if need not in rules.consumer_needs or budget <= 0:

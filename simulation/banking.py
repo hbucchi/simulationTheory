@@ -503,7 +503,7 @@ class Banking:
         gov = world.government
         if bank.cb_reserves > 0 and gov.reserve_rate > 0:
             interest = bank.cb_reserves * gov.reserve_rate
-            gov.spend("reserve_interest", interest)
+            gov.spend("reserve_interest", interest, created_ok=True)   # (paid by the central bank)
             bank.reserves += interest
         if bank.cb_loans > 0:
             interest = bank.cb_loans * (gov.min_rate + gov.llr_penalty)

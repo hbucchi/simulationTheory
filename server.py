@@ -303,7 +303,9 @@ POLICY_LIMITS = {"min_wage": (0, 1e9), "min_rate": (0, 10), "labor_purchase": (0
                  "pay_period": ("daily", "weekly", "monthly"),
                  "min_contract_days": (0, 3600), "severance_rate": (0, 2),
                  "taylor_enabled": bool, "inflation_target": (-0.5, 1), "neutral_rate": (-0.5, 1),
-                 "taylor_unemployment": (0, 1), "bond_risk_max": (0, 10)}
+                 "taylor_unemployment": (0, 1), "bond_risk_max": (0, 10),
+                 "bond_issue_mode": ("cover_spending", "cash_buffer", "fixed"), "bond_issue_month": (0, 1e12),
+                 "money_financing": bool}
 
 
 def parse_policy(body):

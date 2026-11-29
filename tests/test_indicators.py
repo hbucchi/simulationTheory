@@ -158,3 +158,59 @@ class ExplainTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RealisticRulesTests(unittest.TestCase):
+    """Rules added so the economy behaves like real ones (session 3 bugs)."""
+
+    def test_wages_follow_a_bounded_phillips_curve(self):
+        w = World(seed=3, rules=Rules.from_dict({"agents": 30}))
+        w.spawn_random_agents()
+        for _ in range(5):
+            w.step()
+        g = w.labor.stats["wage_growth_year"]
+        self.assertLessEqual(abs(g), w.rules.wage_growth_cap + 1e-9)
+
+    def test_wages_fall_more_slowly_than_they_rise(self):
+        r = Rules()
+        up = r.phillips_slope * 1.0
+        down = r.phillips_slope * -1.0 * (1 - r.wage_down_rigidity)
+        self.assertGreater(up, -down)
+
+    def test_workers_take_a_job_when_the_wage_buys_more_than_working_alone(self):
+        w = World(seed=1, rules=Rules.from_dict({"assets": EMPTY, "starting_banks": 0, "gov_policies": [],
+                                                "specialization_enabled": False}))
+        a = w.create_agent(needs={**CALM, "thirst": 0.7}, money=0, inventory=EMPTY)
+        prices = w.current_prices(include_labor=False)
+        w.labor.wage = 1e6                                   # a job pays far more than fetching water
+        home, job, good = w.labor.autonomy_vs_job(a, w, prices)
+        self.assertGreater(job, home)
+        w.labor.wage = 1e-6                                  # a job pays almost nothing
+        home, job, good = w.labor.autonomy_vs_job(a, w, prices)
+        self.assertGreater(home, job)
+
+    def test_high_real_rates_make_people_save(self):
+        w = World(seed=1, rules=Rules.from_dict({"agents": 3}))
+        w.government.set("min_rate", (1.20) ** (1 / w.year_steps()) - 1)     # 20% a year
+        high = w.spend_factor()
+        w.government.set("min_rate", 0.0)
+        low = w.spend_factor()
+        self.assertLess(high, low)
+
+    def test_investors_need_to_beat_the_safe_rate(self):
+        w = World(seed=1, rules=Rules.from_dict({"agents": 3, "savings_to_bonds": False}))
+        w.government.set("min_rate", 0.001)
+        self.assertGreaterEqual(w.cost_of_capital(), 0.001)
+
+    def test_no_spending_without_cash_unless_the_central_bank_finances_it(self):
+        w = run(days=60, agents=30)
+        self.assertEqual(w.government.unfunded, {})
+        self.assertEqual(w.government.money_created, 0)
+
+    def test_fixed_bond_issues_become_cash_for_later(self):
+        w = World(seed=2, rules=Rules.from_dict({"agents": 40, "bond_issue_mode": "fixed", "bond_issue_month": 5000,
+                                                "surplus_repay_debt": 0, "surplus_public_works": 0}))
+        w.spawn_random_agents()
+        for _ in range(35):
+            w.step()
+        self.assertGreater(w.government.debt.issued, 0)

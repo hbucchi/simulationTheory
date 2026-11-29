@@ -64,16 +64,21 @@ class SkillTests(unittest.TestCase):
         # Half a day of an expert owner (2x skill) delivers ~1.0 unit of effective labour.
         self.assertGreater(owner.labor_available, owner.own_labor * 1.5)
 
-    def test_autonomous_production_builds_experience_and_output_per_labour(self):
-        w = world(subsistence_rates={"food": 0.35, "water": 0})
-        a = w.create_agent(needs=CALM, money=0, inventory=EMPTY, labor_capacity=0.5)
-        w.labor.clear(w)
-        first_made = a.subsistence_made["food"]
-        self.assertGreater(a.experience.get("food", 0.0), 0.0)
-        # After more autonomous food production, output per labour rises.
-        for _ in range(10):
+    def test_autonomous_production_builds_experience_but_stays_meagre(self):
+        # By default practice doesn't make hunting or fetching water more productive (a meagre living,
+        # subsistence_skill_cap 1); a higher cap lets experience raise output per labour.
+        for cap, grows in ((1.0, False), (2.0, True)):
+            w = world(subsistence_rates={"food": 0.35, "water": 0}, subsistence_skill_cap=cap)
+            a = w.create_agent(needs=CALM, money=0, inventory=EMPTY, labor_capacity=0.5)
             w.labor.clear(w)
-        self.assertGreater(a.subsistence_made["food"], first_made)
+            first_made = a.subsistence_made["food"]
+            self.assertGreater(a.experience.get("food", 0.0), 0.0)
+            for _ in range(10):
+                w.labor.clear(w)
+            if grows:
+                self.assertGreater(a.subsistence_made["food"], first_made)
+            else:
+                self.assertAlmostEqual(a.subsistence_made["food"], first_made)
         # Experience in an unrelated industry still penalizes autonomous food output.
         other = w.create_agent(needs={**CALM, "hunger": 0.4}, money=0, inventory=EMPTY, labor_capacity=0.5)
         other.experience["software"] = 1e6

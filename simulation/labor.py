@@ -48,8 +48,14 @@ CATALOG_NEED = {g: _FULL.need_of(g) for g in _FULL.active_goods}
 CATALOG_RELIEF = {(g, n): _FULL.relief(g, n) for g in _FULL.active_goods for n in _FULL.consumer_needs}
 
 
+def need_drag(level, rules):
+    """How much of a need's weight counts as drag: 0 below rules.efficiency_onset, rising to 1 at 1.0."""
+    onset = getattr(rules, "efficiency_onset", 0.0)
+    return max(0.0, level - onset) / (1 - onset) if onset < 1 else 0.0
+
+
 def efficiency(agent, rules):
-    drag = sum(rules.efficiency_weights.get(n, 0) * getattr(agent, n) for n in NEEDS_FOR_WELLBEING)
+    drag = sum(rules.efficiency_weights.get(n, 0) * need_drag(getattr(agent, n), rules) for n in NEEDS_FOR_WELLBEING)
     if agent.depressed:
         drag += rules.depression_penalty
     return min(1.0, max(rules.min_efficiency, 1 - drag))
@@ -70,7 +76,7 @@ def capacity_losses(agent, rules):
     so logs add); a critically ill agent's whole remaining capacity is lost to health."""
     base = agent.labor_capacity
     out = {}
-    drags = {n: rules.efficiency_weights.get(n, 0) * getattr(agent, n) for n in NEEDS_FOR_WELLBEING}
+    drags = {n: rules.efficiency_weights.get(n, 0) * need_drag(getattr(agent, n), rules) for n in NEEDS_FOR_WELLBEING}
     if agent.depressed:
         drags["depression"] = rules.depression_penalty
     drag = sum(v for v in drags.values() if v > 0)
@@ -94,11 +100,11 @@ def capacity_losses(agent, rules):
 
 
 def labour_breakdown(world):
-    """Where the day's labour went, in units, adding up to the agents' full capacity:
-    capacity lost (by cause: lost_by), used in their own businesses, hired by firms, hired by the
-    government, used in autonomous production, offered but not hired (looking for work), and
-    not offered. Autonomous production can go beyond what penalties leave (survival effort): that
-    extra is reported as survival_extra (it reduces the loss)."""
+    """Where the day's labour went, in units: capacity lost to unmet needs (gross, by cause:
+    lost_by), used in their own businesses, hired by firms, hired by the government, used in
+    autonomous production, offered but not hired (looking for work), and not offered. These add up
+    to the agents' full capacity plus survival_extra: work beyond what penalties leave (only with
+    survival_effort above 1), reported separately so it never hides the loss."""
     rules = world.rules
     lost = {c: 0.0 for c in LOSS_CAUSES}
     out = {"full_capacity": 0.0, "lost": 0.0, "own_business": 0.0, "hired_private": 0.0, "hired_public": 0.0,
@@ -124,7 +130,9 @@ def labour_breakdown(world):
         out["not_offered"] += left - looking
         if penalties.labor_factors(a, rules).get("health") is not None:
             sick += 1
-    out["lost"] = sum(lost.values()) - out["survival_extra"]
+    out["lost"] = sum(lost.values())       # gross: everything unmet needs took away
+    # (Parts add up to full_capacity + survival_extra: survival effort beyond what penalties leave
+    # is extra work, shown on its own, never netted against the loss.)
     return {"breakdown": {k: round(v, 3) for k, v in out.items()},
             "lost_by": {k: round(v, 3) for k, v in lost.items()}, "workers_sick": sick}
 
@@ -243,7 +251,7 @@ class LaborMarket:
         return {"capacity": 0.0, "own_use": 0.0, "offered": 0.0, "wanted": 0.0, "hired": 0.0,
                 "wanted_full": 0.0, "job_capacity": 0.0, "jobs_funded": 0.0,
                 "gov_hired": 0.0, "benefits": 0.0, "subsistence": 0.0,
-                "subsistence_agents": 0, "subsistence_units": 0.0, "unused": 0.0, "withheld": 0.0, "idle": 0.0, "hires": 0, "workers_hired": 0, "base_wage": 0.0, "pressure": 1.0}
+                "subsistence_agents": 0, "subsistence_units": 0.0, "chose_autonomy": 0, "unused": 0.0, "withheld": 0.0, "idle": 0.0, "hires": 0, "workers_hired": 0, "base_wage": 0.0, "pressure": 1.0}
 
     def base_wage(self, world, prices, jobs):
         """labor_share x value added by one unit of labour (output minus the inputs it used),
@@ -323,6 +331,16 @@ class LaborMarket:
                 a.months_left = economy.months_covered(a, prices, rules)
                 if a.months_left < rules.labor_offer_months:
                     a.offered = free
+            # Job or autonomy? It stays out of the job market only if making its most urgent need's
+            # good itself relieves more per unit of labour than the wage would buy.
+            a.prefers_autonomy = False
+            if (rules.job_choice_enabled and a.offered > 1e-9 and rules.subsistence_enabled
+                    and rules.industries_enabled and self.wage > 0):
+                choice = self.autonomy_vs_job(a, world, prices)
+                if choice and choice[0] > choice[1]:
+                    a.prefers_autonomy = True
+                    a.offered = 0.0
+                    stats["chose_autonomy"] = stats.get("chose_autonomy", 0) + 1
             if a.offered > 1e-9:
                 offers.append(a)
             if a.labor_need - own > 1e-9:
@@ -352,7 +370,18 @@ class LaborMarket:
             self.multiplier += rules.price_adjust_speed * (target - self.multiplier)
         else:
             self.multiplier = 1.0
-        if rules.wage_adjust_speed > 0 and self.wage > 0 and rules.price_mode != "fixed":
+        if rules.wage_rule == "phillips" and self.wage > 0 and rules.price_mode != "fixed":
+            # Wage Phillips curve (see rules.wage_rule): yearly growth = indexation x expected
+            # inflation + slope x labour-market gap, slower downward, within the cap.
+            gap = (stats["wanted"] - stats["offered"]) / max(stats["offered"], stats["wanted"], 1e-9)
+            gap = max(-1.0, min(1.0, gap))
+            pull = rules.phillips_slope * (gap if gap > 0 else gap * (1 - rules.wage_down_rigidity))
+            expected = world.expected_inflation if rules.expectations_enabled else 0.0
+            yearly = max(-rules.wage_growth_cap, min(rules.wage_growth_cap, rules.wage_indexation * expected + pull))
+            wage = self.wage * (1 + yearly) ** (1 / max(1, world.year_steps()))
+            self.wage_streak_dir = 1 if gap > 1e-6 else (-1 if gap < -1e-6 else 0)
+            stats["wage_gap"], stats["wage_growth_year"] = gap, yearly
+        elif rules.wage_adjust_speed > 0 and self.wage > 0 and rules.price_mode != "fixed":
             # Wages follow the labour market symmetrically (excess demand or supply): starting at
             # wage_adjust_speed (or wage_down_speed) per month, doubling each consecutive month the
             # pressure persists in the same direction (2% -> 4% -> 8% ...) up to wage_speed_max.
@@ -484,7 +513,20 @@ class LaborMarket:
 
         # Government spending (public works, then unemployment benefits; see government.py).
         gov = world.government
-        stats["gov_hired"] += self._public_works(world, offers, remaining, gov.labor_purchase, stats)
+        if gov.enabled and gov.labor_purchase > 0:
+            gov.fund(world)                       # the funding strategy's own bond sales for today
+            # What hiring labor_purchase units costs at the cheapest asking wages on offer.
+            want, units = 0.0, gov.labor_purchase
+            for w in offers:
+                take = min(units, remaining[w])
+                want += take * w.asking_wage
+                units -= take
+                if units <= 1e-9:
+                    break
+            stats["gov_hired"] += self._public_works(world, offers, remaining, gov.labor_purchase, stats,
+                                                     budget=gov.affordable(world, want))
+        elif gov.enabled:
+            gov.fund(world)
         if gov.benefit_rate > 0:
             self._benefits(world, offers, remaining, stats)
         if gov.enabled and world.agents:
@@ -534,8 +576,8 @@ class LaborMarket:
     @staticmethod
     def _public_works(world, offers, remaining, wanted, stats, budget=math.inf):
         """The government hires up to ``wanted`` units of the labour nobody else hired, at each
-        worker's asking wage, spending at most ``budget``: from the treasury, the rest with new
-        money. Returns the units hired."""
+        worker's asking wage, spending at most ``budget`` (cash the treasury has: callers pass
+        what is affordable). Returns the units hired."""
         gov = world.government
         hired = 0.0
         for worker in offers:
@@ -579,6 +621,22 @@ class LaborMarket:
                     options[best] = max(options.get(best, 0.0), relief / rules.relief(best, need))
         return list(options.items())
 
+    def autonomy_vs_job(self, a, world, prices):
+        """(relief per unit of labour making it itself, relief per unit of labour from the wage, good)
+        for the agent's most urgent need that autonomous production can meet; None without one."""
+        rules = world.rules
+        options = LaborMarket.subsistence_options(rules)
+        if not options:
+            return None
+        good, rate = max(options, key=lambda opt: (economy.urgency(a, rules.need_of(opt[0]), rules), opt[1]))
+        need = rules.need_of(good)
+        home = (rate * min(skill(a, good, rules), rules.subsistence_skill_cap) * autonomous_factor(a, rules, good)
+                * rules.relief(good, need))
+        net_wage = self.wage * (1 - world.government.tax_wage)
+        per_dollar = max((rules.relief(g, need) / prices[g] for g in rules.goods_for(need)
+                          if prices.get(g, 0) > 0), default=0.0)
+        return home, net_wage * per_dollar, good
+
     @staticmethod
     def _subsistence(world, stats=None):
         """Autonomous production: every agent puts the labour it has left (after its own
@@ -597,9 +655,10 @@ class LaborMarket:
                 continue
             spare = a.capacity_now - getattr(a, "own_labor", 0.0) - a.labor_sold
             if rules.survival_effort > 0 and economy.alarmed(a, rules):
-                # However weak (hungry, ill, tired), an agent short of food or water can still put
-                # survival_effort of its base labour into fetching water or growing food.
-                spare = max(spare, a.labor_capacity * rules.survival_effort
+                # An agent short of food or water puts up to survival_effort of the labour it can give
+                # today (after the same needs penalties as paid work) into fetching water or growing
+                # food, even labour it had offered for hire and nobody took.
+                spare = max(spare, a.capacity_now * rules.survival_effort
                             - getattr(a, "own_labor", 0.0) - a.labor_sold)
             if spare <= 1e-9:
                 continue
@@ -610,7 +669,8 @@ class LaborMarket:
             good, rate = max(options, key=score)
             # Producing a good autonomously builds experience in it and raises output per labour;
             # experience in unrelated industries still reduces self-sufficiency (autonomous_factor).
-            made = spare * rate * skill(a, good, rules) * autonomous_factor(a, rules, good)
+            # Practice helps only up to rules.subsistence_skill_cap: it stays a meagre living.
+            made = spare * rate * min(skill(a, good, rules), rules.subsistence_skill_cap) * autonomous_factor(a, rules, good)
             if rules.specialization_enabled:
                 a.experience[good] = a.experience.get(good, 0.0) + spare
             done = a.subsistence.get(good, 0.0) + made
@@ -636,16 +696,15 @@ class LaborMarket:
         wage = self.wage
         owed = {w: remaining[w] * wage * gov.benefit_rate for w in offers if remaining[w] > 1e-9}
         total = sum(owed.values())
-        if total > 0:
-            gov.borrow_for(world, total)      # short of taxes: sell bonds (if allowed)
-        if total <= 0 or gov.treasury <= 0:
+        if total <= 0:
             return
-        scale = min(1.0, gov.treasury / total)
+        can = gov.affordable(world, total)        # cash, or bonds by the funding strategy
+        if can <= 0:
+            return
+        scale = min(1.0, can / total)
         for worker, amount in owed.items():
             pay = amount * scale
-            gov.treasury -= pay
-            gov.spent["benefits"] += pay
-            gov.step_spent["benefits"] += pay
+            gov.spend("benefits", pay)
             worker.money += pay
             economy.earn(worker, pay, "benefits")
         stats["benefits"] = total * scale

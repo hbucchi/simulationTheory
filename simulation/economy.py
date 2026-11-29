@@ -608,6 +608,8 @@ def purchase_goal(buyer, resource, rules, rng=None):
     if not needed:
         return 0
     multiplier = rng.uniform(rules.purchase_min, rules.purchase_max) if rng else rules.purchase_min
+    # Saving channel: the stocking-up part (beyond 1x what it needs) shrinks when real rates are high.
+    multiplier = 1 + (multiplier - 1) * getattr(rules, "_spend_factor", 1.0) if multiplier > 1 else multiplier
     return buyer.inventory.count(resource) + math.ceil(round(needed * multiplier, 9))
 
 

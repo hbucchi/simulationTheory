@@ -102,12 +102,15 @@ class SubsistenceTests(unittest.TestCase):
         rates = dict(LaborMarket.subsistence_options(r))
         self.assertAlmostEqual(rates["grain"] * r.relief("grain", "hunger"), 0.35 * Rules().relief("food", "hunger"))
 
-    def test_a_weak_agent_short_of_water_can_still_fetch_some(self):
-        w = world()
+    def test_an_alarmed_agent_fetches_water_with_what_penalties_leave_it(self):
+        # Penalties apply to every use of labour: a weak agent fetches water with the labour it can
+        # give today (survival_effort of capacity_now), even the labour it offered and nobody hired.
+        w = world(specialization_enabled=False)
         a = w.create_agent(needs={**CALM, "thirst": 0.9}, money=0, inventory=EMPTY, labor_capacity=0.5)
-        a.capacity_now, a.labor_sold, a.own_labor = 0.02, 0.0, 0.0      # crushed by penalties
+        a.capacity_now, a.labor_sold, a.own_labor = 0.1, 0.0, 0.0      # weakened by penalties
         LaborMarket._subsistence(w)
-        self.assertAlmostEqual(a.subsistence_made["water"], 0.5 * 1.0 * 0.5)
+        self.assertAlmostEqual(a.subsistence_made["water"], 0.1 * 0.5)
+        self.assertAlmostEqual(a.subsistence_labor, 0.1)
 
 
 if __name__ == "__main__":

@@ -38,4 +38,12 @@ CLASSIC = {
     "personality_enabled": False,
     "savings_to_bonds": False,
     "procurement_enabled": False,
+    # the older market rules (tested on their own): accelerating wages, every bit of a need drags
+    # efficiency, public works paid with new money, no saving channel, nothing done with spare cash
+    "wage_rule": "accelerating",
+    "efficiency_onset": 0,
+    "money_financing": True,
+    "interest_saving_elasticity": 0,
+    "surplus_repay_debt": 0, "surplus_public_works": 0,
+    "job_choice_enabled": False, "subsistence_skill_cap": 10,
 }

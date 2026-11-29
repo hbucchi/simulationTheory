@@ -131,6 +131,30 @@ class World:
         self.profitable = {}   # {good: its industry pays the wage at current prices} (update_profitability)
         self.step_prices = None
 
+    def cost_of_capital(self):
+        """Daily return a saver gives up by investing in a business: the government bond rate when
+        savers may buy bonds, else the bank deposit rate (never below the policy rate)."""
+        gov = self.government
+        if not gov.enabled:
+            return -1.0
+        safe = gov.min_rate
+        if self.banking.enabled:
+            safe = max(safe, self.banking.deposit_rate_now(self))
+        if gov.savings_to_bonds and gov.bonds_enabled:
+            safe = max(safe, gov.debt.rate(self))
+        return safe
+
+    def spend_factor(self):
+        """Saving channel: how much of their discretionary spending agents keep doing at today's
+        real interest rate: exp(-elasticity x (real rate - neutral rate)), within 0.2-1.5."""
+        r, gov = self.rules, self.government
+        if not gov.enabled or r.interest_saving_elasticity <= 0:
+            return 1.0
+        policy = (1 + gov.min_rate) ** self.year_steps() - 1
+        expected = self.expected_inflation if r.expectations_enabled else gov.inflation_target
+        real = (1 + policy) / (1 + expected) - 1 if expected > -1 else policy
+        return max(0.2, min(1.5, math.exp(-r.interest_saving_elasticity * (real - gov.neutral_rate))))
+
     def stream_seed(self, name):
         """The seed of random stream ``name`` (the world seed unless overridden)."""
         return self.stream_seeds.get(name, self.seed)
@@ -1070,6 +1094,7 @@ class World:
         self.grow_assets()
         self.shocks.step(self)
         self.update_expectations()
+        self.rules._spend_factor = self.spend_factor()     # (read by economy.purchase_goal: saving channel)
         self.update_scarcity()
         self.update_demand()
         self.update_price_level()

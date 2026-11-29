@@ -60,13 +60,20 @@ class GroupTests(unittest.TestCase):
 
 class SavingsTests(unittest.TestCase):
     def test_idle_money_buys_bonds_and_the_treasury_gets_it(self):
-        w = world()
+        w = world(bond_issue_mode="fixed", bond_issue_month=50_000)     # the government issues 50,000 this month
         w.government.debt.yearly_gdp = lambda world: 1e9
         saver = w.create_agent(needs=CALM, money=1e6, inventory=EMPTY)
         lent = w.government.debt.sell_to(w, saver, 50_000)
         self.assertAlmostEqual(lent, 50_000)
         self.assertAlmostEqual(w.government.treasury, 50_000)
         self.assertAlmostEqual(w.government.debt.held_by(saver), 50_000)
+        self.assertEqual(w.government.debt.sell_to(w, saver, 10_000), 0)       # nothing more on offer this month
+
+    def test_savers_cant_lend_to_a_government_that_isnt_borrowing(self):
+        w = world()                                                       # issue mode: cover spending
+        w.government.debt.yearly_gdp = lambda world: 1e9
+        saver = w.create_agent(needs=CALM, money=1e6, inventory=EMPTY)
+        self.assertEqual(w.government.debt.sell_to(w, saver, 50_000), 0)
 
 
 if __name__ == "__main__":

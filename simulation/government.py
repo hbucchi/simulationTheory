@@ -39,7 +39,7 @@ policy rate, no capital or reserve rules and no lender of last resort.
 """
 
 POLICY = ("min_wage", "min_rate", "labor_purchase", "capital_ratio", "tax_production", "tax_wage", "tax_profit",
-          "benefit_rate", "savings_to_bonds", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
+          "benefit_rate", "savings_to_bonds", "bond_issue_mode", "bond_issue_month", "money_financing", "surplus_repay_debt", "surplus_public_works", "surplus_transfers", "reserve_requirement", "reserve_rate", "lender_of_last_resort",
           "llr_penalty", "bonds_enabled", "debt_limit", "bond_spread", "bond_days", "pay_period",
           "min_contract_days", "severance_rate",
           "taylor_enabled", "inflation_target", "neutral_rate", "taylor_unemployment", "bond_risk_max")
@@ -74,7 +74,8 @@ class Government:
         self._policy = {"min_rate": min_rate, "labor_purchase": labor_purchase, "capital_ratio": capital_ratio,
                         "min_wage": 0.0, "tax_production": 0.0, "tax_wage": 0.0, "tax_profit": 0.0, "benefit_rate": 0.0,
                         "surplus_repay_debt": 0.0, "surplus_public_works": 0.0, "surplus_transfers": 0.0,
-                        "savings_to_bonds": False,
+                        "savings_to_bonds": False, "bond_issue_mode": "cover_spending", "bond_issue_month": 0.0,
+                        "money_financing": False,
                         "reserve_requirement": 0.0, "reserve_rate": 0.0,
                         "lender_of_last_resort": False, "llr_penalty": 0.0,
                         "bonds_enabled": False, "debt_limit": 0.0, "bond_spread": 0.0, "bond_days": 360,
@@ -82,7 +83,8 @@ class Government:
                         "taylor_enabled": False, "inflation_target": 0.02,
                         "neutral_rate": 0.02, "taylor_unemployment": 0.05, "bond_risk_max": 0.0}
         self._policy.update(policy)
-        self.money_created = 0.0   # total new money paid out so far (public works the treasury couldn't pay)
+        self.money_created = 0.0   # total new money paid out so far (central bank: money financing, reserve interest)
+        self.unfunded = {}         # spending that found no cash (should stay 0: callers check affordable())
         self.labor_bought = 0.0    # total labour bought so far
         self.last_spent = 0.0      # money created in the latest step
         self.treasury = 0.0        # taxes collected and not yet spent
@@ -114,7 +116,8 @@ class Government:
                    policies=rules.gov_policies,
                    min_wage=rules.gov_min_wage, tax_production=rules.tax_production, tax_wage=rules.tax_wage, tax_profit=rules.tax_profit,
                    benefit_rate=rules.benefit_rate, surplus_repay_debt=rules.surplus_repay_debt,
-                   savings_to_bonds=rules.savings_to_bonds,
+                   savings_to_bonds=rules.savings_to_bonds, bond_issue_mode=rules.bond_issue_mode,
+                   bond_issue_month=rules.bond_issue_month, money_financing=rules.money_financing,
                    surplus_public_works=rules.surplus_public_works, surplus_transfers=rules.surplus_transfers,
                    reserve_requirement=rules.reserve_ratio, reserve_rate=rules.reserve_rate,
                    lender_of_last_resort=rules.lender_of_last_resort, llr_penalty=rules.llr_penalty,
@@ -136,6 +139,9 @@ class Government:
     benefit_rate = _policy("benefit_rate")
     surplus_repay_debt = _policy("surplus_repay_debt")
     savings_to_bonds = _policy("savings_to_bonds")
+    bond_issue_mode = _policy("bond_issue_mode")
+    bond_issue_month = _policy("bond_issue_month")
+    money_financing = _policy("money_financing")
     surplus_public_works = _policy("surplus_public_works")
     surplus_transfers = _policy("surplus_transfers")
     reserve_requirement = _policy("reserve_requirement")
@@ -245,8 +251,29 @@ class Government:
             self.revenue[kind] += amount
             self.step_revenue[kind] += amount
 
-    def spend(self, kind, amount):
-        """Pay ``amount`` for ``kind``: from the treasury, the rest with new money. Returns the
+    def affordable(self, world, amount):
+        """How much of ``amount`` the government can pay now: it first raises cash by its funding
+        strategy (bonds, if allowed), then pays from the treasury. With money financing on, the
+        central bank covers the rest with new money."""
+        if amount <= 0:
+            return 0.0
+        self.borrow_for(world, amount)
+        if self.money_financing:
+            return amount
+        return min(amount, max(0.0, self.treasury))
+
+    def fund(self, world):
+        """Once a day: the funding strategy's own bond sales (cash kept for later)."""
+        if not (self.enabled and self.bonds_enabled):
+            return
+        need = self.debt.financing_need(world)
+        if need > 1e-6:
+            self.debt.borrow(world, need)
+
+    def spend(self, kind, amount, created_ok=False):
+        """Pay ``amount`` for ``kind`` from the treasury. Callers check affordable() first: what
+        the treasury can't pay is new money only with money financing on (or for the central
+        bank's own payments, ``created_ok``); otherwise it is recorded as unfunded. Returns the
         newly created part."""
         from_treasury = min(self.treasury, amount)
         self.treasury -= from_treasury
@@ -254,6 +281,10 @@ class Government:
         if created < 1e-9:              # (float noise, not new money)
             self.treasury = max(0.0, self.treasury - created)
             created = 0.0
+        if created > 0 and not (created_ok or self.money_financing):
+            # Shouldn't happen (callers check affordable()): recorded so it shows, and still counted
+            # as new money so the books balance.
+            self.unfunded[kind] = self.unfunded.get(kind, 0.0) + created
         self.money_created += created
         self.last_spent += created
         self.spent[kind] += amount
@@ -298,7 +329,8 @@ class Government:
                       f"(inflation {inflation:.1%}, unemployment {unemployment:.0%})")
 
     def borrow_for(self, world, amount):
-        """Make sure the treasury holds ``amount``: sell bonds for what is missing (if allowed)."""
+        """Make sure the treasury holds ``amount`` for a planned expense: sell bonds for what is
+        missing (if bonds are allowed; every issue mode covers planned spending)."""
         short = amount - self.treasury
         if short > 1e-6 and self.bonds_enabled:
             self.debt.borrow(world, short)
@@ -313,6 +345,7 @@ class Government:
                 "revenue": {k: round(v, 2) for k, v in self.revenue.items()},
                 "step_revenue": {k: round(v, 2) for k, v in self.step_revenue.items()},
                 "spent": {k: round(v, 2) for k, v in self.spent.items()},
+                "unfunded": {k: round(v, 2) for k, v in self.unfunded.items()},
                 "llr_outstanding": round(self.llr_outstanding, 2), "llr_lent": round(self.llr_lent, 2),
                 "cb_income": round(self.cb_income, 2),
                 "policies": self.policies.to_dict(),

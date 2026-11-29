@@ -74,7 +74,9 @@ class Invest(Module):
         # Owners short of cash: {agent: shortfall}, most short first (worked out once per step).
         short = {o: gap for o, gap in cash_short_owners(world, prices).items() if o is not agent}
         # A business has to earn more than lending to the government (savers compare: crowding out).
-        hurdle = world.government.debt.rate(world) if rules.savings_to_bonds and world.government.bonds_enabled else -1.0
+        # Cost of capital: a business must earn more than the money could earn safely (bonds when
+        # savers may buy them, else bank deposits, which pay at least the policy rate).
+        hurdle = world.cost_of_capital()
         for resource in ranked_assets(world):
             # Every industry is a candidate, best yield first (not only goods the investor uses).
             price = asset_prices[resource]

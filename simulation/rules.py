@@ -112,6 +112,17 @@ class Rules:
     wage_adjust_speed: float = 0.02      # base monthly max upward adjustment (2%/month)
     wage_down_speed: float = 0.02        # base monthly max downward adjustment (symmetric: 2%/month)
     wage_speed_max: float = 0.64         # cap on accelerated monthly wage adjustment (64%/month)
+    # How wages move (wage_rule):
+    # "phillips" (default): a wage Phillips curve. Yearly wage growth = indexation x expected
+    #   inflation + phillips_slope x labour-market gap (gap = (wanted - offered) / the larger, -1..1),
+    #   within +-wage_growth_cap a year. Wages fall more slowly than they rise: a negative gap
+    #   counts only (1 - wage_down_rigidity) (in real data many workers get no nominal cut).
+    # "accelerating": the older rule above (speed doubling each month of pressure, up to
+    #   wage_speed_max a month), which can spiral without bound.
+    wage_rule: str = "phillips"
+    phillips_slope: float = 0.08
+    wage_down_rigidity: float = 0.7
+    wage_growth_cap: float = 0.25
     # Specialization (labour module): working in an industry builds experience there. A worker's
     # time is worth skill = 1 + (skill_max - 1) x (1 - e^(-experience / skill_scale)) units of
     # labour in that industry (up to 2x by default; experience in units of labour worked),
@@ -132,6 +143,10 @@ class Rules:
                                                               "shelter": 0.1})
     depression_penalty: float = 0.3
     min_efficiency: float = 0.2
+    # Needs only start to cut efficiency above efficiency_onset: drag = weight x (level - onset) /
+    # (1 - onset). A half-met need (a mild headache, a late lunch) costs nothing; a need near 1.0
+    # costs its full weight. 0 = the old rule (every bit of every need drags).
+    efficiency_onset: float = 0.5
 
     # Consumption: how fast needs grow (spreads), and what consuming does
     rates: dict = field(default_factory=lambda: {"hunger": 0.010, "sleep": 0.005, "thirst": 0.015,
@@ -171,6 +186,13 @@ class Rules:
     # Idle money is invested: what an agent can't put into businesses buys government bonds (up to
     # the debt limit); the rest stays in the bank to be lent out.
     savings_to_bonds: bool = True
+    # Governments issue bonds to finance deficits, not to collect idle savings: savers may buy
+    # new bonds only while the treasury holds less than bond_cash_buffer_days of its spending.
+    bond_cash_buffer_days: float = 30.0
+    # Saving channel of monetary policy: discretionary spending (stocking up beyond what is needed,
+    # leisure purchases) is scaled by exp(-elasticity x (real rate - neutral rate)), the real rate
+    # being the policy rate minus expected inflation (a year). Higher real rates: people save more.
+    interest_saving_elasticity: float = 3.0
 
     # Trading: a buyer buys a random multiple of what it needs, in [purchase_min, purchase_max]
     purchase_min: float = 1.0
@@ -345,8 +367,18 @@ class Rules:
     # order, each a share of the cash still there after the step before: repay debt early (soonest
     # due first), hire idle labour for public works, pay out equally to every agent (transfers).
     # The rest stays in the treasury (all 0 = everything is kept). Nothing is borrowed for this.
-    surplus_repay_debt: float = 0.0
-    surplus_public_works: float = 0.0
+    # Funding strategy. Every expense is paid from cash the treasury already holds (taxes, bond
+    # sales): nothing is paid with new money unless the player lets the central bank finance the
+    # treasury (money_financing, off). Bonds (when gov_bonds_enabled) are issued by bond_issue_mode:
+    #   "cover_spending": only when a planned expense lacks cash;
+    #   "cash_buffer": also to keep bond_cash_buffer_days of spending in cash;
+    #   "fixed": also bond_issue_month of new bonds every month (cash kept for later).
+    # Money raised and not spent stays in the treasury for the future.
+    bond_issue_mode: str = "cover_spending"
+    bond_issue_month: float = 0.0
+    money_financing: bool = False
+    surplus_repay_debt: float = 1.0
+    surplus_public_works: float = 1.0
     surplus_transfers: float = 0.0
 
     # Banking (see banking.py). Banks are an industry ("banking"): its plant is built from capital
@@ -511,6 +543,13 @@ class Rules:
     # share of its base labour capacity into making its own (1 = all of it: enough for thirst and
     # hunger; at 0.6 only thirst was covered and 80% of a game starved).
     survival_effort: float = 1.0
+    # Autonomous production stays meagre: practice raises it at most to subsistence_skill_cap x the
+    # base rate (1 = no better with practice), so fetching water and hunting only just keep an agent
+    # alive. Workers compare: a unit of labour sold at the wage (after salary tax) buys
+    # wage / price x relief of their most urgent need; made at home it gives rate x relief. They
+    # only stay out of the job market when making it themselves is better (job_choice_enabled).
+    subsistence_skill_cap: float = 1.0
+    job_choice_enabled: bool = True
     subsistence_rates: dict = field(default_factory=lambda: {"water": 0.5, "food": 0.35})
     depression_enabled: bool = True    # boredom at 1.00 depresses
     depression_factor: float = 0.5     # depressed speed and sleep recovery are multiplied by this
@@ -935,6 +974,16 @@ LIMITS = {
     "wage_adjust_speed": (0, 1, "float"),
     "wage_down_speed": (0, 1, "float"),
     "wage_speed_max": (0, 10, "float"),
+    "wage_rule": (("phillips", "accelerating"), None, "choice"),
+    "phillips_slope": (0, 5, "float"),
+    "wage_down_rigidity": (0, 1, "float"),
+    "wage_growth_cap": (0, 10, "float"),
+    "efficiency_onset": (0, 0.99, "float"),
+    "interest_saving_elasticity": (0, 50, "float"),
+    "bond_cash_buffer_days": (0, 3600, "float"),
+    "bond_issue_mode": (("cover_spending", "cash_buffer", "fixed"), None, "choice"),
+    "bond_issue_month": (0, 1e12, "float"),
+    "money_financing": (None, None, "bool"),
     "specialization_enabled": (None, None, "bool"),
     "skill_max": (1, 1000, "float"),
     "skill_scale": (0.01, 1e6, "float"),
@@ -1040,6 +1089,8 @@ LIMITS = {
     "adaptation_strength": (0, 100, "float"),
     "savings_to_bonds": (None, None, "bool"),
     "survival_effort": (0, 1, "float"),
+    "subsistence_skill_cap": (0, 10, "float"),
+    "job_choice_enabled": (None, None, "bool"),
     "asset_owner_share": (0.001, 1, "float"),
     "industry_owners": (0, 10000, "int"),
     "working_capital_days": (0, 3600, "int"),

@@ -45,6 +45,8 @@ class PublicDebt:
         self.step_borrowed = 0.0
         self.step_repaid = 0.0
         self.unsold = 0.0          # borrowing wanted that nobody would (or could) lend, so far
+        self.month_start, self.month_sold = None, 0.0   # ("fixed" issue mode)
+        self.capitalised = 0.0     # interest the treasury couldn't pay, added to the bonds instead
 
     @property
     def total(self):
@@ -123,6 +125,7 @@ class PublicDebt:
         gov.treasury += raised
         self.issued += raised
         self.step_borrowed += raised
+        self.month_sold += raised
         self.unsold += amount - raised
         if raised > 0:
             world.log(f"Government sold {raised:,.2f} of bonds at {self.rate_year(world):.2%} a year "
@@ -134,7 +137,9 @@ class PublicDebt:
         gov = world.government
         if not gov.enabled or not gov.bonds_enabled:
             return 0.0
-        amount = min(amount, self.room(world))
+        # Bonds finance the government's spending, not savers' wish to lend: only while the treasury
+        # holds less than bond_cash_buffer_days of its recent spending.
+        amount = min(amount, self.room(world), self.financing_need(world))
         if amount < world.rules.min_investment:
             return 0.0
         world.banking.cash_up(holder, amount)
@@ -152,7 +157,27 @@ class PublicDebt:
         gov.treasury += amount
         self.issued += amount
         self.step_borrowed += amount
+        self.month_sold += amount
         return amount
+
+    def financing_need(self, world):
+        """New bonds the funding strategy wants sold today (beyond covering planned expenses):
+        "cash_buffer": bond_cash_buffer_days of average daily spending (last 30 days, repayments
+        excluded) minus the cash held; "fixed": what is left of this month's bond_issue_month;
+        "cover_spending": nothing (bonds are sold only when an expense needs them)."""
+        gov = world.government
+        mode = gov.bond_issue_mode
+        if mode == "cash_buffer":
+            days = gov.spend_by_day[-30:]
+            daily = (sum(sum(v for k, v in d.items() if k != "debt_repaid") for d in days) / len(days)) if days else 0.0
+            return max(0.0, world.rules.bond_cash_buffer_days * daily - gov.treasury)
+        if mode == "fixed":
+            month = world.rules.month_steps
+            start = world.tick - (world.tick - 1) % month          # first day of this month
+            if self.month_start != start:
+                self.month_start, self.month_sold = start, 0.0
+            return max(0.0, gov.bond_issue_month - self.month_sold)
+        return 0.0
 
     def rate_year(self, world):
         return (1 + self.rate(world)) ** world.year_steps() - 1
@@ -202,23 +227,39 @@ class PublicDebt:
             if not _is_bank(b.holder) and b.holder not in alive:
                 continue                         # died: cancelled with its estate
             if _is_bank(b.holder) and b.holder.status != "open":
-                self._pay_holder(world, b.holder, b.principal, principal=True)   # a closing bank is paid back now
-                gov.spend("debt_repaid", b.principal)
-                self.repaid += b.principal
-                continue
+                # A closing bank is paid back now if the treasury can; otherwise its owner keeps the bond.
+                if gov.affordable(world, b.principal) >= b.principal - 1e-9:
+                    self._pay_holder(world, b.holder, b.principal, principal=True)
+                    gov.spend("debt_repaid", b.principal)
+                    self.repaid += b.principal
+                    continue
+                owner = world.agent_by_id(b.holder.owner_id)
+                if owner is None:
+                    continue
+                b.holder.bonds = max(0.0, b.holder.bonds - b.principal)
+                b.holder = owner
             kept.append(b)
         self.bonds = kept
-        interest = 0.0
-        for b in self.bonds:
-            coupon = b.principal * b.rate
-            if coupon > 0:
-                self._pay_holder(world, b.holder, coupon)
-                interest += coupon
-        if interest > 0:
-            gov.borrow_for(world, interest)        # short of taxes: borrow it (new money only if nobody lends)
-            gov.spend("interest", interest)
-            self.interest_paid += interest
-            self.step_interest = interest
+        owing = list(self.bonds)              # (bonds sold today to pay this interest owe nothing yet)
+        due = sum(b.principal * b.rate for b in owing if b.rate > 0)
+        if due > 0:
+            # Interest is paid from cash (borrowing for it if needed). What can't be paid is added to
+            # each bond's principal (capitalised), never paid with new money unless money financing is on.
+            paid_share = min(1.0, gov.affordable(world, due) / due)
+            interest = 0.0
+            for b in owing:
+                coupon = b.principal * b.rate
+                if coupon <= 0:
+                    continue
+                self._pay_holder(world, b.holder, coupon * paid_share)
+                interest += coupon * paid_share
+                if paid_share < 1:
+                    b.principal += coupon * (1 - paid_share)
+                    self.capitalised += coupon * (1 - paid_share)
+            if interest > 0:
+                gov.spend("interest", interest)
+                self.interest_paid += interest
+                self.step_interest = interest
         for b in [b for b in self.bonds if b.due <= world.tick]:
             if gov.treasury >= b.principal:
                 gov.treasury -= b.principal
@@ -232,7 +273,7 @@ class PublicDebt:
         money for what it can't pay."""
         gov = world.government
         for b in [b for b in self.bonds if b.holder is holder]:
-            gov.spend("debt_repaid", b.principal)
+            gov.spend("debt_repaid", b.principal, created_ok=True)   # (a failed bank's claims: settled by the central bank)
             self._pay_holder(world, holder, b.principal, principal=True)
             self.repaid += b.principal
             self.step_repaid += b.principal

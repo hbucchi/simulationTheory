@@ -70,7 +70,7 @@ class CashFlowTests(unittest.TestCase):
 
 class StickyWageTests(unittest.TestCase):
     def test_wages_move_symmetrically_and_accelerate_when_pressure_persists(self):
-        w = World(seed=3, rules=Rules.from_dict({"agents": 30}))
+        w = World(seed=3, rules=Rules.from_dict({"agents": 30, "wage_rule": "accelerating"}))
         self.assertEqual(w.rules.wage_adjust_speed, w.rules.wage_down_speed)
         w.spawn_random_agents()
         w.step()
@@ -82,7 +82,7 @@ class StickyWageTests(unittest.TestCase):
         self.assertLessEqual(change, daily_base + 1e-9)
 
         # Persistent pressure in the same direction for >1 month doubles the monthly max rate (2% -> 4%).
-        w2 = World(seed=3, rules=Rules.from_dict({"agents": 10, "month_steps": 30, "wage_adjust_speed": 0.02,
+        w2 = World(seed=3, rules=Rules.from_dict({"agents": 10, "month_steps": 30, "wage_adjust_speed": 0.02, "wage_rule": "accelerating",
                                                   "wage_down_speed": 0.02, "gov_min_wage": 0}))
         w2.spawn_random_agents()
         w2.labor.wage = 100.0
