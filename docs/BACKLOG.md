@@ -1,6 +1,6 @@
 # EconSim backlog (unified, ranked by value)
 
-Updated 2026-11-29 after MBA panel [session 5](panel-2026-11-29-session5/transcript.md). This merges every open
+Updated 2026-11-29 after MBA panel [session 5](panel-2026-11-29-session5/transcript.md) and [quick round 6](panel-2026-11-29-quick6/transcript.md). This merges every open
 item from [session 1](panel-2026-11-28/BACKLOG.md) (#n), [session 2](panel-2026-11-28-debate/BACKLOG.md) (D-n),
 [session 3](panel-2026-11-28-session3/BACKLOG.md) (S-n), the [policy game](policy-game-2026-11-29/transcript.md)
 (G-n) and session 5 (P-n). Done items are listed at the end; the instructor-facing summary is the
@@ -12,11 +12,11 @@ class can run on it. **Root causes** rank above symptoms, then the panel's votes
 
 | Rank | Items | Type | What | Evidence | Why this rank |
 |---|---|---|---|---|---|
-| 1 | P-01, P-05 | Root cause | **Job search and matching**: separations and a hiring rate that depends on tightness (vacancies ÷ job seekers); unemployment from flows (a natural rate and a Beveridge curve); the wage reacts to tightness; consider inflation expectations on by default (wage indexation) | ILO unemployment 0% on 3 of 4 seeds; the nominal wage $181.3 → $181.0 in a year; the Taylor rule reads +10 points of output gap | Every policy lesson routes through unemployment; the central bank's input is wrong by construction (17 votes) |
-| 2 | P-02, S-04, G-08 | Root cause | **Investment function and portfolio choice**, then the **credit channel**: investment ∝ (q − 1) with adjustment costs; savers split wealth between deposits, bonds and equity; firm working-capital and household loans | 0% vs 10% policy rate for 6 months: investment 13.7/14.5% vs 13.5/13.4% of GDP; made-to-order capital goods tried and reverted (no effect); median q fell 1.5 → 0.7–1.0 but builders still found q > 1 | Monetary policy can't be taught honestly without it (13 votes) |
+| 1 | P-02, S-04, G-08 | Root cause | **Make interest rates move investment**, then the **credit channel**. An investment function (q − 1 with adjustment costs) is built but off by default: a 10% vs 0% rate cut investment only 4–24% on two seeds. Next: let capital-goods output follow orders, bring q toward 1 in concentrated industries (entry), a portfolio choice between deposits, bonds and equity, firm working-capital and household loans | 0% vs 10% for 6 months: investment 12.5/14.7% vs 11.0/15.5% of GDP (function off); 9.7/14.8% vs 9.3/11.3% (function on, `docs/matching-2026-11-29/`) | Monetary policy can't be taught honestly without it (13 votes) |
+| 2 | P-14 (new) | Calibration | **Public employment is 38% of labour**: leftover taxes hire everyone idle (a de facto job guarantee). Size the default fiscal stance so public employment is about 15–20% and the private sector bigger | Labour, default economy: private hires 52%, public works 38%, owners 10% (2026-11-29) | Distorts every fiscal lesson and the size of the private economy |
 | 3 | P-04 | Root cause | **Profits recycled into spending**: owners' consumption out of wealth, dividends households spend, savings funding investment (with rank 2) | Producing to demand collapsed employment to a quarter (85–90 deaths in one variant); by default ~10% of output is wasted | Lets firms produce to demand (waste < 5%) and fixes the demand side (10 votes) |
 | 4 | P-03, I-14 | Missing mechanism | **Different workers and household wealth**: skills and experience setting different wages; houses and pension funds held by households | Relative poverty 0% on all seeds while the top 10% hold 99% of wealth (real 50–70%) | Inequality lessons need both (8 votes) |
-| 5 | P-07, S-08, D-03, D-12, #3 | Tool | **Policy lab**: every lever with and without on N seeds, effect ± range, a "ghost line" counterfactual | Lever results come from one seed and four months (wage subsidy "+18% GDP") | Makes results trustworthy and teachable (8 votes) |
+| 5 | P-07, Q-03, S-08, D-03, D-12, #3 | Tool | **Policy lab (rest) and "what if?" forks**: the lab now compares modules on N seeds; extend it to any setting or lever, and fork the running game into a counterfactual run side by side | Lever results come from one seed and four months | Makes results trustworthy and teachable (8 + 16 votes) |
 | 6 | P-06 | Calibration | **Damp price cycles**: the inventory signal overshoots (speed, elasticity) | Prices move ±5–10% over a few months; core inflation −26% a year on seed 14, −4% vs headline +11.5% on seed 12 | Inflation lessons need calmer data (5 votes) |
 | 7 | P-12 | Tool | **Who gained**: each policy's effect on income and wealth by group (bottom 50%, middle 40%, top 10%) | 30% wage subsidy: GDP +18%, real wage 1.21 → 1.20 (the subsidy went to profits) | Incidence is a core MBA lesson (5 votes) |
 | 8 | #4, #9, G-11 | Product | **Team game mode in the interface**: teams, monthly turns, side-by-side scoreboard, debrief (harness: `docs/policy-game-2026-11-29/game.py`) | Sessions run outside the interface | The format works; it should be one click (4 votes) |
@@ -24,6 +24,8 @@ class can run on it. **Root causes** rank above symptoms, then the panel's votes
 | 10 | P-09 | UX | **Fiscal runway**: "at this pace the treasury empties in N months" | Treasury $475–634k → $155–340k in a year with no debt, no warning | A structural deficit is invisible until cash runs out (3 votes) |
 | 11 | S-06 | Missing mechanism | **Firm entry and exit**: start-ups from savings or loans, bankruptcies, entry rates around 10% a year | Few new owners appear; no bankruptcies | Competition and creative destruction (2 votes) |
 | 12 | P-13 | Indicator | **Payback of public investment**: productivity gained vs output lost, break-even month | Infrastructure: productivity +5.8% but GDP −7% and deprivation 0.3% → 2.5% in four months | Stops players abandoning it too early (2 votes) |
+| 12b | Q-04 | Content | **Teaching scenarios**: one-click starts (paradox of thrift, oil shock, austerity, famine) with what to watch | Quick round 6 (13 votes) | Turns the engine into lessons |
+| 12c | Q-05 | Chart | **Annotated charts**: rate changes, policy changes and shocks marked on the time series | Quick round 6 (10 votes) | Cause and effect line up |
 | 13 | S-11 | Product | **Economy presets** (OECD, developing, post-war, commodity exporter) and saved settled economies (skip the settling time) | The default is now healthy; presets missing | Every case needs a baseline |
 | 14 | D-14, D-15, #8, S-14 | Product | Predict–run–explain loop, case packs (the paradox-of-thrift scenario first), guided missions | Panel: "the best Keynes demo I've seen" | Valuable now the economy is credible |
 | 15 | D-06 | Chart | Efficiency–equity frontier chart | | Debates on tax and redistribution |
@@ -48,3 +50,5 @@ class can run on it. **Root causes** rank above symptoms, then the panel's votes
 | **G-07 levers** (wage subsidy, investment tax credit, minimum income guarantee, public investment) | 2026-11-29 |
 | **G-13, D-07 approval reacts to deaths and deprivation** | 2026-11-29 |
 | **G-06 cash reserve live** · **G-09, S-10 poverty and scarring indicators** · **S-13 model card** | 2026-11-29 |
+| **P-01, P-05 job search and matching** (unemployment 2.4–4.8%, wages rise 2–3% a year with tightness) | 2026-11-29 ([runs](matching-2026-11-29/)) |
+| **Q-01 the lab: each module's effect on several seeds** (Lab tab, `scripts/module_impact.py`) · **Q-02 Essentials setup view** with defaults shown | 2026-11-29 ([quick round](panel-2026-11-29-quick6/transcript.md)) |
