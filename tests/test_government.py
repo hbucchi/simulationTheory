@@ -77,6 +77,32 @@ class LabourPurchaseTests(unittest.TestCase):
         self.assertEqual(world.government.money_created, 0)
         self.assertGreater(sum(world.government.revenue.values()), 0)
 
+    def test_deaths_and_deprivation_cost_approval(self):
+        from simulation.government import APPROVAL_DEATHS_HALF
+        world = World(seed=2, rules=Rules.from_dict({"agents": 10}))
+        world.spawn_random_agents()
+        for _ in range(5):
+            world.step()
+        gov = world.government
+        last = world.recorder.history[-1]
+        last.update(in_need_core=0.0, deaths=0)
+        gov.update_approval(world)
+        calm = dict(gov.approval_breakdown)
+        self.assertEqual(calm["lives"], 1.0)
+        # A famine month: half the people in serious need, 2 deaths per 1,000 people.
+        last["in_need_core"] = 0.5
+        last["deaths"] = round(APPROVAL_DEATHS_HALF * last["population"] / 1000, 9)
+        gov.approval = 0.0
+        gov.update_approval(world)
+        hit = gov.approval_breakdown
+        self.assertAlmostEqual(hit["safety"], 0.5)
+        self.assertAlmostEqual(hit["lives"], 0.75)       # half the lives score: a quarter off approval
+        world2 = World(seed=2, rules=Rules.from_dict({"agents": 10}))   # (target before and after)
+        from simulation.government import APPROVAL_WEIGHTS
+        before = sum(APPROVAL_WEIGHTS[k] * calm[k] for k in APPROVAL_WEIGHTS)
+        after = sum(APPROVAL_WEIGHTS[k] * hit[k] for k in APPROVAL_WEIGHTS) * hit["lives"]
+        self.assertLess(after, before * 0.75)
+
     def test_approval_rate_and_monthly_budget_breakdown(self):
         world = World(seed=2, rules=Rules.from_dict({"agents": 10}))
         world.spawn_random_agents()
@@ -85,8 +111,9 @@ class LabourPurchaseTests(unittest.TestCase):
         gov = world.to_dict()["government"]
         self.assertGreaterEqual(gov["approval"], 0.0)
         self.assertLessEqual(gov["approval"], 1.0)
-        for key in ("wellbeing", "employment", "inflation", "taxes"):
+        for key in ("wellbeing", "employment", "safety", "inflation", "taxes", "lives"):
             self.assertIn(key, gov["approval_breakdown"])
+        self.assertAlmostEqual(sum(gov["approval_weights"].values()), 1.0)
         bm = gov["budget_month"]
         self.assertIn("inflows", bm)
         self.assertIn("outflows", bm)

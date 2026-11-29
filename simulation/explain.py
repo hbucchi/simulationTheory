@@ -140,13 +140,21 @@ def _wage(world):
 # ---------- approval ----------
 
 def _approval(world):
+    from .government import APPROVAL_DEATHS_HALF, APPROVAL_WEIGHTS
     g = world.government
     bd = g.approval_breakdown
-    weights = {"wellbeing": 0.45, "employment": 0.25, "inflation": 0.15, "taxes": 0.15}
-    parts = [_part(f"{k.capitalize()} (weight {w:.0%}, score {bd.get(k, 0):.2f})", w * bd.get(k, 0)) for k, w in weights.items()]
+    names = {"wellbeing": "Wellbeing", "employment": "Employment (people in work)", "safety": "Safety (core needs met)",
+             "inflation": "Price stability", "taxes": "Low taxes"}
+    parts = [_part(f"{names[k]} (weight {w:.0%}, score {bd.get(k, 0):.2f})", w * bd.get(k, 0))
+             for k, w in APPROVAL_WEIGHTS.items()]
+    lives = bd.get("lives", 1.0)
+    parts.append(_part(f"Lives lost: {bd.get('deaths_month', 0)} deaths in 30 days (× {lives:.2f})",
+                       -(1 - lives) * sum(APPROVAL_WEIGHTS[k] * bd.get(k, 0) for k in APPROVAL_WEIGHTS)))
     return {"metric": "approval", "title": "Government approval", "value": g.approval,
-            "summary": "Approval moves 10% a day toward 45% wellbeing + 25% employment + 15% price stability + 15% low "
-                       "taxes. Bars: each part's points toward the target.",
+            "summary": "Approval moves 10% a day toward " + " + ".join(f"{w:.0%} {names[k].split(' (')[0].lower()}"
+                                                                      for k, w in APPROVAL_WEIGHTS.items())
+                       + f", times a lives factor: {APPROVAL_DEATHS_HALF:g} deaths per 1,000 people in a month take a "
+                         "quarter off, more deaths up to half. Bars: each part's points toward the target.",
             "parts": parts,
             "notes": [f"Price stability uses a log scale: an excess of {world.rules.approval_inflation_half:.0%} over "
                       "the target halves its score, and every further multiplication of prices costs less again."]}

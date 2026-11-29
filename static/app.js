@@ -1141,12 +1141,12 @@ function renderGovBudgetAndApproval(g) {
     pctEl.textContent = `${Math.round(ap * 100)}%`;
     pctEl.className = "approval-pct mono " + (ap >= 0.6 ? "good" : ap >= 0.4 ? "warn" : "bad");
     const bd = g.approval_breakdown || {};
-    const factors = [
-      ["Wellbeing (45%)", bd.wellbeing ?? 0.5],
-      ["Employment (25%)", bd.employment ?? 0.5],
-      ["Price stability (15%)", bd.inflation ?? 0.5],
-      ["Tax burden (15%)", bd.taxes ?? 0.5],
-    ];
+    const w = g.approval_weights || {};
+    const names = { wellbeing: "Wellbeing", employment: "Employment", safety: "Core needs met",
+                    inflation: "Price stability", taxes: "Tax burden" };
+    const factors = Object.keys(names).filter(k => k in w)
+      .map(k => [`${names[k]} (${Math.round(w[k] * 100)}%)`, bd[k] ?? 0.5]);
+    factors.push([`Lives: ${bd.deaths_month || 0} deaths in 30 days (× ${(bd.lives ?? 1).toFixed(2)})`, bd.lives ?? 1]);
     barsEl.innerHTML = "";
     for (const [name, val] of factors) {
       const row = Object.assign(document.createElement("div"), { className: "factor-row" });

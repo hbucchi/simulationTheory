@@ -53,6 +53,11 @@ SPENDING = ("public_works", "benefits", "reserve_interest", "transfers", "intere
 
 POLICY_OPTIONS = {"kinds": KINDS, "audiences": AUDIENCES, "distributions": DISTRIBUTIONS}
 
+# Approval: weights of its parts (they add up to 1), then the lives factor (see update_approval).
+APPROVAL_WEIGHTS = {"wellbeing": 0.35, "employment": 0.20, "safety": 0.15, "inflation": 0.15, "taxes": 0.15}
+# Deaths per 1,000 people in the last 30 days that halve the lives score (and so take a quarter off approval).
+APPROVAL_DEATHS_HALF = 2.0
+
 
 def inflation_score(inflation, target, half=0.10):
     """How happy agents are with inflation (1 = on target), on a log scale: the excess is
@@ -108,7 +113,8 @@ class Government:
         self.step_services = {}     # ... today
         self.planning_rate = None   # policy rate firms price on (follows min_rate slowly; daily)
         self.approval = 0.5         # 0..1 government approval rating (foundation for elections)
-        self.approval_breakdown = {"wellbeing": 0.5, "employment": 0.5, "inflation": 0.5, "taxes": 0.5}
+        self.approval_breakdown = {"wellbeing": 0.5, "employment": 0.5, "safety": 0.5, "inflation": 0.5, "taxes": 0.5,
+                                   "lives": 1.0, "deaths_month": 0}
         self.taylor_last = None     # the latest Taylor-rule decision and its inputs
         self.policies = Policies(policies or ())   # public spending the player designed (policies.py)
 
@@ -228,27 +234,36 @@ class Government:
         return sum(self.committed_by_day) / len(self.committed_by_day) if self.committed_by_day else 0.0
 
     def update_approval(self, world):
-        """Compute government approval rating (0..1) from citizen wellbeing, employment,
-        price stability, and tax burden — smoothed over time for future election mechanics."""
+        """Government approval (0..1), moving 10% a day toward its target: APPROVAL_WEIGHTS of
+        - wellbeing (the average agent's),
+        - employment (1 - the share of the labour force out of work, ILO),
+        - safety (1 - the share of people lacking a survival or security need: thirst, hunger,
+          health, shelter, sleep),
+        - price stability (inflation on a log scale, see inflation_score),
+        - taxes (1 - the three tax rates together / 120%),
+        times the lives factor 0.5 + 0.5 / (1 + d / APPROVAL_DEATHS_HALF), d = deaths per 1,000 people
+        in the last 30 days: deaths from want can cost up to half of a government's approval."""
         if not world.agents:
             return
         wb = sum(a.wellbeing for a in world.agents) / len(world.agents)
-        l = world.labor.stats
-        unemp = (max(0.0, l.get("idle", 0.0)) / l["offered"]) if l.get("offered", 0.0) > 1e-9 else 0.0
-        emp = max(0.0, min(1.0, 1.0 - unemp))
         hist = world.recorder.history
-        inf = (hist[-1].get("inflation_policy") if hist else None)
-        inf = (hist[-1].get("inflation", 0.0) if hist else 0.0) if inf is None else inf
+        last = hist[-1] if hist else {}
+        emp = max(0.0, min(1.0, 1.0 - last.get("lf_unemployment", 0.0)))
+        safety = max(0.0, min(1.0, 1.0 - last.get("in_need_core", 0.0)))
+        inf = last.get("inflation_policy")
+        inf = last.get("inflation", 0.0) if inf is None else inf
         inf_score = inflation_score(inf, self.inflation_target, world.rules.approval_inflation_half)
         tax_sum = self.tax_production + self.tax_wage + self.tax_profit
         tax_score = max(0.0, min(1.0, 1.0 - tax_sum / 1.2))
-        target = max(0.0, min(1.0, 0.45 * wb + 0.25 * emp + 0.15 * inf_score + 0.15 * tax_score))
-        self.approval_breakdown = {
-            "wellbeing": round(wb, 3),
-            "employment": round(emp, 3),
-            "inflation": round(inf_score, 3),
-            "taxes": round(tax_score, 3),
-        }
+        month = list(hist)[-world.rules.month_steps:]
+        population = sum(s.get("population", 0) for s in month) / len(month) if month else len(world.agents)
+        deaths = sum(s.get("deaths", 0) for s in month)
+        per_1000 = deaths / population * 1000 if population else 0.0
+        lives = 0.5 + 0.5 / (1 + per_1000 / APPROVAL_DEATHS_HALF)
+        scores = {"wellbeing": wb, "employment": emp, "safety": safety, "inflation": inf_score, "taxes": tax_score}
+        target = max(0.0, min(1.0, sum(APPROVAL_WEIGHTS[k] * v for k, v in scores.items()) * lives))
+        self.approval_breakdown = {**{k: round(v, 3) for k, v in scores.items()},
+                                   "lives": round(lives, 3), "deaths_month": deaths}
         if world.tick <= 1:
             self.approval = target
         else:
@@ -397,6 +412,7 @@ class Government:
                 "last_spent": self.last_spent, "treasury": round(self.treasury, 2),
                 "approval": round(self.approval, 4),
                 "approval_breakdown": dict(self.approval_breakdown),
+                "approval_weights": APPROVAL_WEIGHTS,
                 "budget_month": self.budget_month(world),
                 "revenue": {k: round(v, 2) for k, v in self.revenue.items()},
                 "step_revenue": {k: round(v, 2) for k, v in self.step_revenue.items()},
