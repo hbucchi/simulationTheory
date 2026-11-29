@@ -1,0 +1,1265 @@
+[
+ {
+  "day": 60,
+  "month": 2,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 2300201,
+  "real_output_month": 1366255,
+  "cpi": 168.4,
+  "inflation_3m_year": null,
+  "inflation_since_base": 0.684,
+  "policy_rate_year": 0.0,
+  "taylor_on": true,
+  "expected_inflation": 0.02,
+  "unemployment_ilo": 0.58,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 44,
+   "public": 20,
+   "self_employed": 20,
+   "own_use": 0,
+   "unemployed": 116,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 179.63,
+  "real_wage_days": 0.81,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.087,
+  "in_need_core": 0.005,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.883,
+  "top10_wealth": 0.967,
+  "approval": 0.547,
+  "approval_parts": {
+   "wellbeing": 0.698,
+   "employment": 0.335,
+   "inflation": 0.156,
+   "taxes": 0.75
+  },
+  "treasury": 179856,
+  "debt": 76096,
+  "bond_rate_year": 0.01,
+  "debt_r_minus_g": null,
+  "tax_month": 175626,
+  "spent_month": {
+   "public_works": 55032,
+   "benefits": 119423,
+   "interest": 35,
+   "debt_repaid": 5987
+  },
+  "unfunded": {},
+  "bank_loans": 13268.16,
+  "deposits": 78023.13,
+  "banks_open": 3,
+  "capacity_built_month": 5.9,
+  "owners": 14,
+  "smes": 6,
+  "decisions": {
+   "policy": {
+    "labor_purchase": 10,
+    "bond_issue_mode": "cash_buffer"
+   },
+   "policies": []
+  },
+  "note": "Elena/Daniel: 41% unemployment: hire 10 units a day in public works. Aoife: fund it properly with a 30-day cash buffer of bonds.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 90,
+  "month": 3,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 1624357,
+  "real_output_month": 1093970,
+  "cpi": 148.5,
+  "inflation_3m_year": 10.156,
+  "inflation_since_base": 0.485,
+  "policy_rate_year": 0.0,
+  "taylor_on": true,
+  "expected_inflation": 0.02,
+  "unemployment_ilo": 0.745,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 15,
+   "public": 20,
+   "self_employed": 16,
+   "own_use": 0,
+   "unemployed": 149,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 179.33,
+  "real_wage_days": 0.88,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.049,
+  "in_need_core": 0.0,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.89,
+  "top10_wealth": 0.966,
+  "approval": 0.516,
+  "approval_parts": {
+   "wellbeing": 0.707,
+   "employment": 0.175,
+   "inflation": 0.2,
+   "taxes": 0.75
+  },
+  "treasury": 207265,
+  "debt": 151310,
+  "bond_rate_year": 0.01,
+  "debt_r_minus_g": null,
+  "tax_month": 157509,
+  "spent_month": {
+   "public_works": 53713,
+   "benefits": 149261,
+   "interest": 95,
+   "debt_repaid": 656
+  },
+  "unfunded": {},
+  "bank_loans": 11794.54,
+  "deposits": 39515.75,
+  "banks_open": 3,
+  "capacity_built_month": 5.0,
+  "owners": 13,
+  "smes": 7,
+  "decisions": {
+   "policies": [
+    {
+     "action": "add",
+     "policy": {
+      "name": "Public health service",
+      "kind": "service",
+      "need": "health",
+      "audience": "in_need",
+      "budget": 20000
+     }
+    }
+   ]
+  },
+  "note": "Daniel: add a public health service (20k a month) before health need builds up. Rory: keep public works at 10 units a day; unemployment fell 10 points vs Team A.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 120,
+  "month": 4,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 1068988,
+  "real_output_month": 897442,
+  "cpi": 119.1,
+  "inflation_3m_year": 1.029,
+  "inflation_since_base": 0.191,
+  "policy_rate_year": 0.0,
+  "taylor_on": true,
+  "expected_inflation": 0.02,
+  "unemployment_ilo": 0.765,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 10,
+   "public": 20,
+   "self_employed": 17,
+   "own_use": 0,
+   "unemployed": 153,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 179.02,
+  "real_wage_days": 1.16,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.038,
+  "in_need_core": 0.005,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.886,
+  "top10_wealth": 0.966,
+  "approval": 0.531,
+  "approval_parts": {
+   "wellbeing": 0.707,
+   "employment": 0.152,
+   "inflation": 0.384,
+   "taxes": 0.75
+  },
+  "treasury": 213859,
+  "debt": 200722,
+  "bond_rate_year": 0.01,
+  "debt_r_minus_g": 0.929,
+  "tax_month": 166974,
+  "spent_month": {
+   "public_works": 53514,
+   "benefits": 155543,
+   "interest": 147,
+   "debt_repaid": 8877
+  },
+  "unfunded": {},
+  "bank_loans": 10320.92,
+  "deposits": 62977.74,
+  "banks_open": 3,
+  "capacity_built_month": 7.8,
+  "owners": 14,
+  "smes": 6,
+  "decisions": {
+   "banking": {
+    "loan_spread": 5.5e-05,
+    "loan_income_share": 0.8
+   },
+   "policies": []
+  },
+  "note": "Rory: SMEs need credit to grow: loan spread 5% -> 2% a year and banks may lend up to 80% of a month of income. Aoife (ex-regulator) agreed reluctantly: watch bank equity.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 150,
+  "month": 5,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 925548,
+  "real_output_month": 884021,
+  "cpi": 104.7,
+  "inflation_3m_year": -0.85,
+  "inflation_since_base": 0.047,
+  "policy_rate_year": 0.06,
+  "taylor_on": false,
+  "expected_inflation": 0.043,
+  "unemployment_ilo": 0.78,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 8,
+   "public": 20,
+   "self_employed": 16,
+   "own_use": 0,
+   "unemployed": 156,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 178.7,
+  "real_wage_days": 1.44,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.035,
+  "in_need_core": 0.0,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.901,
+  "top10_wealth": 0.966,
+  "approval": 0.521,
+  "approval_parts": {
+   "wellbeing": 0.713,
+   "employment": 0.138,
+   "inflation": 0.391,
+   "taxes": 0.75
+  },
+  "treasury": 217670,
+  "debt": 282575,
+  "bond_rate_year": 0.0707,
+  "debt_r_minus_g": 1.009,
+  "tax_month": 134499,
+  "spent_month": {
+   "public_works": 53319,
+   "benefits": 159297,
+   "interest": 381
+  },
+  "unfunded": {},
+  "bank_loans": 8847.29,
+  "deposits": 74604.03,
+  "banks_open": 3,
+  "capacity_built_month": 8.8,
+  "owners": 11,
+  "smes": 9,
+  "decisions": {
+   "policy": {
+    "taylor_enabled": false,
+    "min_rate": 0.00016187117784771665
+   },
+   "policies": []
+  },
+  "note": "Aoife (ex-central bank): prices rose about 100% at a yearly pace over 3 months and the rule is still at 0%; set 6% now, manually, rather than wait for the rule to wake up and move 7% of the way each month. Elena worried about jobs; Aoife: a credible early move is cheaper than a late big one.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 180,
+  "month": 6,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 1450685,
+  "real_output_month": 1523588,
+  "cpi": 95.2,
+  "inflation_3m_year": -0.831,
+  "inflation_since_base": -0.048,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.039,
+  "unemployment_ilo": 0.595,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 42,
+   "public": 20,
+   "self_employed": 19,
+   "own_use": 0,
+   "unemployed": 119,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 178.4,
+  "real_wage_days": 2.02,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.038,
+  "in_need_core": 0.0,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.921,
+  "top10_wealth": 0.975,
+  "approval": 0.575,
+  "approval_parts": {
+   "wellbeing": 0.708,
+   "employment": 0.321,
+   "inflation": 0.411,
+   "taxes": 0.75
+  },
+  "treasury": 214195,
+  "debt": 307233,
+  "bond_rate_year": 0.0303,
+  "debt_r_minus_g": 0.97,
+  "tax_month": 178044,
+  "spent_month": {
+   "public_works": 53680,
+   "benefits": 152228,
+   "interest": 704,
+   "debt_repaid": 23731
+  },
+  "unfunded": {},
+  "bank_loans": 7373.67,
+  "deposits": 110236.07,
+  "banks_open": 3,
+  "capacity_built_month": 11.6,
+  "owners": 10,
+  "smes": 10,
+  "decisions": {
+   "policy": {
+    "taylor_enabled": false,
+    "min_rate": 5.500881097408872e-05
+   },
+   "policies": []
+  },
+  "note": "Aoife: we hiked into a price fall (-85% at a yearly pace): the 3-month measure misled us. Back to 2% and wait for the 12-month number. Elena: write that down as feedback - we need a steadier inflation gauge.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 210,
+  "month": 7,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 1753475,
+  "real_output_month": 1762690,
+  "cpi": 99.5,
+  "inflation_3m_year": -0.514,
+  "inflation_since_base": -0.005,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.033,
+  "unemployment_ilo": 0.65,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 33,
+   "public": 20,
+   "self_employed": 17,
+   "own_use": 0,
+   "unemployed": 130,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 178.11,
+  "real_wage_days": 2.15,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.043,
+  "in_need_core": 0.0,
+  "need_wellbeing": 0.005,
+  "gini_wealth": 0.924,
+  "top10_wealth": 0.977,
+  "approval": 0.585,
+  "approval_parts": {
+   "wellbeing": 0.713,
+   "employment": 0.271,
+   "inflation": 0.726,
+   "taxes": 0.75
+  },
+  "treasury": 214035,
+  "debt": 282854,
+  "bond_rate_year": 0.0302,
+  "debt_r_minus_g": 0.662,
+  "tax_month": 216456,
+  "spent_month": {
+   "public_works": 53767,
+   "benefits": 147022,
+   "interest": 720,
+   "debt_repaid": 24380
+  },
+  "unfunded": {},
+  "bank_loans": 5900.05,
+  "deposits": 69168.23,
+  "banks_open": 3,
+  "capacity_built_month": 7.8,
+  "owners": 10,
+  "smes": 10,
+  "decisions": {
+   "policy": {
+    "bond_issue_mode": "cover_spending"
+   },
+   "policies": []
+  },
+  "note": "Aoife: we hold 214k of idle cash borrowed at 3%: a buffer this size costs interest for nothing. Switch to borrowing only when an expense lacks cash; the 30-day reserve rule keeps a cushion. Rory: SME credit still not taking off (loans 7k).",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 240,
+  "month": 8,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 1671528,
+  "real_output_month": 1524142,
+  "cpi": 109.7,
+  "inflation_3m_year": 0.204,
+  "inflation_since_base": 0.097,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.035,
+  "unemployment_ilo": 0.62,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 40,
+   "public": 18,
+   "self_employed": 18,
+   "own_use": 0,
+   "unemployed": 124,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 177.84,
+  "real_wage_days": 2.02,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.047,
+  "in_need_core": 0.005,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.923,
+  "top10_wealth": 0.971,
+  "approval": 0.567,
+  "approval_parts": {
+   "wellbeing": 0.702,
+   "employment": 0.3,
+   "inflation": 0.403,
+   "taxes": 0.708
+  },
+  "treasury": 201527,
+  "debt": 203129,
+  "bond_rate_year": 0.0302,
+  "debt_r_minus_g": 0.035,
+  "tax_month": 268763,
+  "spent_month": {
+   "public_works": 53372,
+   "benefits": 140795,
+   "interest": 672,
+   "debt_repaid": 79725
+  },
+  "unfunded": {},
+  "bank_loans": 4883.07,
+  "deposits": 105445.3,
+  "banks_open": 3,
+  "capacity_built_month": 9.0,
+  "owners": 9,
+  "smes": 11,
+  "decisions": {
+   "policy": {
+    "tax_profit": 0.2
+   },
+   "policies": []
+  },
+  "note": "Elena/Aoife: the deficit should be paid by those who can: profit tax 15% -> 20%. Rory voted against: owners are also the only investors here. We also learned the 30-day cash reserve is a fixed rule we cannot change in game.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 270,
+  "month": 9,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 910058,
+  "real_output_month": 877240,
+  "cpi": 103.7,
+  "inflation_3m_year": 0.409,
+  "inflation_since_base": 0.037,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.038,
+  "unemployment_ilo": 0.57,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 37,
+   "public": 30,
+   "self_employed": 19,
+   "own_use": 0,
+   "unemployed": 114,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 177.56,
+  "real_wage_days": 1.85,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.037,
+  "in_need_core": 0.01,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.923,
+  "top10_wealth": 0.968,
+  "approval": 0.587,
+  "approval_parts": {
+   "wellbeing": 0.702,
+   "employment": 0.349,
+   "inflation": 0.625,
+   "taxes": 0.708
+  },
+  "treasury": 210165,
+  "debt": 197753,
+  "bond_rate_year": 0.0302,
+  "debt_r_minus_g": 0.374,
+  "tax_month": 220488,
+  "spent_month": {
+   "public_works": 79645,
+   "benefits": 135332,
+   "transfers": 353,
+   "interest": 642,
+   "debt_repaid": 5376
+  },
+  "unfunded": {},
+  "bank_loans": 6323.72,
+  "deposits": 128789.67,
+  "banks_open": 3,
+  "capacity_built_month": 16.5,
+  "owners": 8,
+  "smes": 12,
+  "decisions": {
+   "policy": {
+    "labor_purchase": 15
+   },
+   "policies": []
+  },
+  "note": "Elena: revenue is up (269k) and debt is falling: put it to work. Public works 10 -> 15 units a day. Aoife: still within the cash we raise; no new borrowing planned.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 0.06
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 300,
+  "month": 10,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 761570,
+  "real_output_month": 754586,
+  "cpi": 100.9,
+  "inflation_3m_year": 0.06,
+  "inflation_since_base": 0.009,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.038,
+  "unemployment_ilo": 0.725,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 7,
+   "public": 29,
+   "self_employed": 19,
+   "own_use": 0,
+   "unemployed": 145,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 177.26,
+  "real_wage_days": 1.69,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.031,
+  "in_need_core": 0.01,
+  "need_wellbeing": 0.0,
+  "gini_wealth": 0.925,
+  "top10_wealth": 0.971,
+  "approval": 0.604,
+  "approval_parts": {
+   "wellbeing": 0.69,
+   "employment": 0.191,
+   "inflation": 0.949,
+   "taxes": 0.708
+  },
+  "treasury": 182549,
+  "debt": 197753,
+  "bond_rate_year": 0.0302,
+  "debt_r_minus_g": 0.431,
+  "tax_month": 210779,
+  "spent_month": {
+   "public_works": 78485,
+   "benefits": 144501,
+   "transfers": 6576,
+   "interest": 642
+  },
+  "unfunded": {},
+  "bank_loans": 5899.82,
+  "deposits": 147896.92,
+  "banks_open": 3,
+  "capacity_built_month": 11.0,
+  "owners": 8,
+  "smes": 12,
+  "decisions": {
+   "policies": []
+  },
+  "note": "Hold. Elena: unemployment is falling steadily (57%) with debt flat; do not touch a working plan. Daniel: deprivation 1%; the health service may be overfunded but leave it.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 330,
+  "month": 11,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 860161,
+  "real_output_month": 776305,
+  "cpi": 110.8,
+  "inflation_3m_year": 0.042,
+  "inflation_since_base": 0.108,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.039,
+  "unemployment_ilo": 0.605,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 21,
+   "public": 39,
+   "self_employed": 19,
+   "own_use": 0,
+   "unemployed": 121,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 176.95,
+  "real_wage_days": 1.61,
+  "labour_lost_share": 0.0,
+  "labour_share_income": 0.03,
+  "in_need_core": 0.005,
+  "need_wellbeing": 0.005,
+  "gini_wealth": 0.934,
+  "top10_wealth": 0.978,
+  "approval": 0.582,
+  "approval_parts": {
+   "wellbeing": 0.688,
+   "employment": 0.31,
+   "inflation": 0.479,
+   "taxes": 0.708
+  },
+  "treasury": 161165,
+  "debt": 197753,
+  "bond_rate_year": 0.0302,
+  "debt_r_minus_g": 0.202,
+  "tax_month": 231491,
+  "spent_month": {
+   "public_works": 104369,
+   "benefits": 135376,
+   "transfers": 5281,
+   "interest": 642
+  },
+  "unfunded": {},
+  "bank_loans": 3958.69,
+  "deposits": 157201.69,
+  "banks_open": 3,
+  "capacity_built_month": 10.8,
+  "owners": 8,
+  "smes": 12,
+  "decisions": {
+   "policy": {
+    "labor_purchase": 20
+   },
+   "policies": []
+  },
+  "note": "Elena: private jobs collapsed again (7 employees); public works 15 -> 20 a day. Aoife: our 30-day reserve is why our safety net kept paying while Team A ran dry; keep it.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.0 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 360,
+  "month": 12,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 1299314,
+  "real_output_month": 1128691,
+  "cpi": 115.1,
+  "inflation_3m_year": 0.516,
+  "inflation_since_base": 0.151,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.045,
+  "unemployment_ilo": 0.56,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 29,
+   "public": 39,
+   "self_employed": 20,
+   "own_use": 0,
+   "unemployed": 112,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 176.66,
+  "real_wage_days": 1.56,
+  "labour_lost_share": 0.001,
+  "labour_share_income": 0.03,
+  "in_need_core": 0.065,
+  "need_wellbeing": 0.01,
+  "gini_wealth": 0.944,
+  "top10_wealth": 0.987,
+  "approval": 0.565,
+  "approval_parts": {
+   "wellbeing": 0.677,
+   "employment": 0.349,
+   "inflation": 0.393,
+   "taxes": 0.733
+  },
+  "treasury": 164603,
+  "debt": 197753,
+  "bond_rate_year": 0.0302,
+  "debt_r_minus_g": -1.879,
+  "tax_month": 255314,
+  "spent_month": {
+   "public_works": 103122,
+   "benefits": 127448,
+   "transfers": 25390,
+   "interest": 642
+  },
+  "unfunded": {},
+  "bank_loans": 6422.76,
+  "deposits": 155234.64,
+  "banks_open": 3,
+  "capacity_built_month": 19.6,
+  "owners": 8,
+  "smes": 12,
+  "decisions": {
+   "policy": {
+    "tax_profit": 0.17
+   },
+   "policies": []
+  },
+  "note": "Rory won this one: profit tax 20% -> 17% to keep owners investing; revenue is strong (231k). Elena agreed on condition public works stay at 20.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.1 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 390,
+  "month": 13,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 2207639,
+  "real_output_month": 1919112,
+  "cpi": 115.0,
+  "inflation_3m_year": 0.688,
+  "inflation_since_base": 0.15,
+  "policy_rate_year": 0.02,
+  "taylor_on": false,
+  "expected_inflation": 0.047,
+  "unemployment_ilo": 0.52,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 38,
+   "public": 38,
+   "self_employed": 20,
+   "own_use": 0,
+   "unemployed": 104,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 176.4,
+  "real_wage_days": 1.42,
+  "labour_lost_share": 0.001,
+  "labour_share_income": 0.033,
+  "in_need_core": 0.1,
+  "need_wellbeing": 0.01,
+  "gini_wealth": 0.949,
+  "top10_wealth": 0.993,
+  "approval": 0.589,
+  "approval_parts": {
+   "wellbeing": 0.668,
+   "employment": 0.402,
+   "inflation": 0.468,
+   "taxes": 0.733
+  },
+  "treasury": 239852,
+  "debt": 197753,
+  "bond_rate_year": 0.0302,
+  "debt_r_minus_g": -3.142,
+  "tax_month": 365974,
+  "spent_month": {
+   "public_works": 102472,
+   "benefits": 118538,
+   "transfers": 70600,
+   "interest": 642
+  },
+  "unfunded": {},
+  "bank_loans": 11640.52,
+  "deposits": 108543.39,
+  "banks_open": 3,
+  "capacity_built_month": 26.8,
+  "owners": 8,
+  "smes": 12,
+  "decisions": {
+   "policies": []
+  },
+  "note": "Hold. Aoife: inflation picked up (yearly pace 52%) but one month is noise; we learned that in month 4. Daniel: deprivation crept to 6.5%: watch it.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 0.06
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.1 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 420,
+  "month": 14,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 3291492,
+  "real_output_month": 2678738,
+  "cpi": 122.9,
+  "inflation_3m_year": 0.512,
+  "inflation_since_base": -0.27,
+  "policy_rate_year": 0.04,
+  "taylor_on": false,
+  "expected_inflation": 0.029,
+  "unemployment_ilo": 0.53,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 34,
+   "public": 41,
+   "self_employed": 19,
+   "own_use": 0,
+   "unemployed": 106,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 176.14,
+  "real_wage_days": 1.45,
+  "labour_lost_share": 0.002,
+  "labour_share_income": 0.03,
+  "in_need_core": 0.11,
+  "need_wellbeing": 0.045,
+  "gini_wealth": 0.946,
+  "top10_wealth": 0.994,
+  "approval": 0.539,
+  "approval_parts": {
+   "wellbeing": 0.664,
+   "employment": 0.395,
+   "inflation": 0.213,
+   "taxes": 0.733
+  },
+  "treasury": 284673,
+  "debt": 197753,
+  "bond_rate_year": 0.0504,
+  "debt_r_minus_g": -7.426,
+  "tax_month": 384686,
+  "spent_month": {
+   "public_works": 102262,
+   "benefits": 119157,
+   "transfers": 115895,
+   "interest": 642
+  },
+  "unfunded": {},
+  "bank_loans": 15591.48,
+  "deposits": 35708.37,
+  "banks_open": 3,
+  "capacity_built_month": 14.9,
+  "owners": 8,
+  "smes": 12,
+  "decisions": {
+   "policy": {
+    "taylor_enabled": false,
+    "min_rate": 0.00010895236030306066
+   },
+   "policies": []
+  },
+  "note": "Aoife: prices are rising two months in a row (yearly pace 52% -> 69%): this time it is a trend. Raise 2% -> 4%, in one step only. Elena agreed; Rory: watch investment.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 0.14
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.2 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 450,
+  "month": 15,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 2714178,
+  "real_output_month": 2088471,
+  "cpi": 130.0,
+  "inflation_3m_year": 0.624,
+  "inflation_since_base": -0.125,
+  "policy_rate_year": 0.04,
+  "taylor_on": false,
+  "expected_inflation": 0.017,
+  "unemployment_ilo": 0.53,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 36,
+   "public": 39,
+   "self_employed": 19,
+   "own_use": 0,
+   "unemployed": 106,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 175.88,
+  "real_wage_days": 1.3,
+  "labour_lost_share": 0.003,
+  "labour_share_income": 0.032,
+  "in_need_core": 0.16,
+  "need_wellbeing": 0.05,
+  "gini_wealth": 0.939,
+  "top10_wealth": 0.991,
+  "approval": 0.551,
+  "approval_parts": {
+   "wellbeing": 0.657,
+   "employment": 0.392,
+   "inflation": 0.373,
+   "taxes": 0.733
+  },
+  "treasury": 251520,
+  "debt": 188531,
+  "bond_rate_year": 0.0504,
+  "debt_r_minus_g": -2.941,
+  "tax_month": 341811,
+  "spent_month": {
+   "public_works": 100964,
+   "benefits": 118639,
+   "transfers": 148383,
+   "interest": 642,
+   "debt_repaid": 9222
+  },
+  "unfunded": {},
+  "bank_loans": 18053.49,
+  "deposits": 51511.19,
+  "banks_open": 3,
+  "capacity_built_month": 11.5,
+  "owners": 9,
+  "smes": 11,
+  "decisions": {
+   "policies": []
+  },
+  "note": "Hold. Aoife: the 4% rate is in place; give it time (12-18 months in the real world). Elena: deprivation 11%, stable; output at a record.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 1.0
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.3 (0%) were lost to unmet needs. Bars are units of labour."
+ },
+ {
+  "day": 480,
+  "month": 16,
+  "alive": 200,
+  "deaths_this_month": 0,
+  "output_value_month": 2081086,
+  "real_output_month": 1779819,
+  "cpi": 116.9,
+  "inflation_3m_year": 0.067,
+  "inflation_since_base": -0.018,
+  "policy_rate_year": 0.04,
+  "taylor_on": false,
+  "expected_inflation": 0.014,
+  "unemployment_ilo": 0.61,
+  "participation": 1.0,
+  "labour_force": {
+   "employee": 19,
+   "public": 40,
+   "self_employed": 19,
+   "own_use": 0,
+   "unemployed": 122,
+   "unable": 0,
+   "outside": 0
+  },
+  "wage": 175.61,
+  "real_wage_days": 1.3,
+  "labour_lost_share": 0.002,
+  "labour_share_income": 0.026,
+  "in_need_core": 0.145,
+  "need_wellbeing": 0.03,
+  "gini_wealth": 0.938,
+  "top10_wealth": 0.99,
+  "approval": 0.608,
+  "approval_parts": {
+   "wellbeing": 0.658,
+   "employment": 0.316,
+   "inflation": 0.793,
+   "taxes": 0.733
+  },
+  "treasury": 213817,
+  "debt": 130242,
+  "bond_rate_year": 0.0504,
+  "debt_r_minus_g": 0.055,
+  "tax_month": 405878,
+  "spent_month": {
+   "public_works": 100440,
+   "benefits": 120936,
+   "transfers": 160097,
+   "interest": 610,
+   "debt_repaid": 58289
+  },
+  "unfunded": {},
+  "bank_loans": 18521.95,
+  "deposits": 109232.84,
+  "banks_open": 3,
+  "capacity_built_month": 32.8,
+  "owners": 8,
+  "smes": 12,
+  "decisions": {
+   "policies": [
+    {
+     "action": "update",
+     "id": 1,
+     "policy": {
+      "distribution": "equal"
+     }
+    }
+   ]
+  },
+  "note": "Daniel: deprivation is creeping up (6.5% -> 16%) and Team A showed neediest-first reaches only a handful of people a day: switch our safety net to equal shares. Aoife: hold 4%; inflation still 62% at a yearly pace, but one more hike risks jobs.",
+  "policies_now": [
+   {
+    "id": 1,
+    "name": "Food and water safety net",
+    "kind": "cash",
+    "audience": "cant_afford",
+    "budget": 0.0,
+    "funded": 1.0
+   },
+   {
+    "id": 2,
+    "name": "Public health service",
+    "kind": "service",
+    "audience": "in_need",
+    "budget": 20000.0,
+    "funded": 0.06
+   }
+  ],
+  "why_labour": "Of 100.0 units agents could work at full health today, 0.2 (0%) were lost to unmet needs. Bars are units of labour."
+ }
+]
