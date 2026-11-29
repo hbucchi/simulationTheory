@@ -147,6 +147,15 @@ class Rules:
     # (1 - onset). A half-met need (a mild headache, a late lunch) costs nothing; a need near 1.0
     # costs its full weight. 0 = the old rule (every bit of every need drags).
     efficiency_onset: float = 0.5
+    # Free leisure: most boredom is relieved for free (rest, friends, walks): boredom falls by
+    # free_leisure_relief a day before any entertainment good. Depression needs boredom at 1.00 for
+    # depression_days in a row, and lifts once boredom is back below the seek threshold.
+    free_leisure_relief: float = 0.006
+    depression_days: int = 60
+    # Health holds up while basic needs are met: with hunger, thirst and shelter all below the seek
+    # threshold, health need falls by health_recovery a day instead of growing (healthcare goods
+    # relieve it faster); with any of them unmet it grows at its rate (penalties may double it).
+    health_recovery: float = 0.003
 
     # Consumption: how fast needs grow (spreads), and what consuming does
     rates: dict = field(default_factory=lambda: {"hunger": 0.010, "sleep": 0.005, "thirst": 0.015,
@@ -192,7 +201,7 @@ class Rules:
     # Saving channel of monetary policy: discretionary spending (stocking up beyond what is needed,
     # leisure purchases) is scaled by exp(-elasticity x (real rate - neutral rate)), the real rate
     # being the policy rate minus expected inflation (a year). Higher real rates: people save more.
-    interest_saving_elasticity: float = 3.0
+    interest_saving_elasticity: float = 1.0
 
     # Trading: a buyer buys a random multiple of what it needs, in [purchase_min, purchase_max]
     purchase_min: float = 1.0
@@ -377,6 +386,9 @@ class Rules:
     bond_issue_mode: str = "cover_spending"
     bond_issue_month: float = 0.0
     money_financing: bool = False
+    # Leftover cash is only used above a reserve of surplus_reserve_days of average spending (so the
+    # benefit and "as needed" policies have a buffer when taxes dip).
+    surplus_reserve_days: float = 30.0
     surplus_repay_debt: float = 1.0
     surplus_public_works: float = 1.0
     surplus_transfers: float = 0.0
@@ -459,10 +471,10 @@ class Rules:
     price_stickiness: float = 0.0
     # Inventory factor (cost prices): sellers' unsold stock of a good vs stock_target_days of its
     # flow (recent use, or stock_min_flow_share of its industry's capacity if more). Over the target
-    # its price falls, under it rises, at most stock_adjust_speed a day, within stock_factor_min/max.
+    # its price falls, under it rises, at most stock_adjust_speed a day (1%: shop prices change slowly), within stock_factor_min/max.
     stock_target_days: float = 30.0
     stock_min_flow_share: float = 0.05
-    stock_adjust_speed: float = 0.05
+    stock_adjust_speed: float = 0.01
     stock_elasticity: float = 1.0
     stock_factor_min: float = 0.2
     stock_factor_max: float = 3.0
@@ -979,6 +991,10 @@ LIMITS = {
     "wage_down_rigidity": (0, 1, "float"),
     "wage_growth_cap": (0, 10, "float"),
     "efficiency_onset": (0, 0.99, "float"),
+    "free_leisure_relief": (0, 1, "float"),
+    "depression_days": (0, 3600, "int"),
+    "health_recovery": (0, 1, "float"),
+    "surplus_reserve_days": (0, 3600, "float"),
     "interest_saving_elasticity": (0, 50, "float"),
     "bond_cash_buffer_days": (0, 3600, "float"),
     "bond_issue_mode": (("cover_spending", "cash_buffer", "fixed"), None, "choice"),

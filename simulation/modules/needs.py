@@ -26,7 +26,14 @@ class NeedsDecay(Module):
                     continue
                 if rate > 0:
                     rate = max(rate, rules.homeless_shelter_rate)
-            setattr(agent, need, getattr(agent, need) + rate * penalties.growth_factor(agent, need, rules))
+            if need == "boredom" and rules.free_leisure_relief > 0:
+                rate -= rules.free_leisure_relief                      # free leisure (rest, friends, walks)
+            elif need == "health" and rules.health_recovery > 0 and all(
+                    getattr(agent, n) < rules.seek_threshold for n in ("hunger", "thirst", "shelter")
+                    if n in rules.consumer_needs or n == "shelter" and housing):
+                rate = -rules.health_recovery                          # fed, watered and housed: the body heals
+            grown = getattr(agent, need) + rate * (penalties.growth_factor(agent, need, rules) if rate > 0 else 1)
+            setattr(agent, need, max(0.0, grown))
         agent.recent_fun *= 1 - 1 / rules.month_steps      # what it had lately fades over about a month
         # Unmet needs (penalties.py): slower walking, and days spent too sick to work.
         agent.speed_factor = penalties.speed_factor(agent, rules)

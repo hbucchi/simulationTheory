@@ -131,6 +131,8 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">Where labour goes</h2>
+                <p class="card-sub"><button type="button" class="why-rule" data-rule="job_choice">Job or self-production?</button>
+                  <button type="button" class="why-rule" data-rule="efficiency">When needs cost labour</button></p>
               </div>
               <button type="button" class="soft" id="labour-why">Why?</button>
             </div>
@@ -261,6 +263,8 @@
         </div>
         <details class="card fold settings">
           <summary>Pricing: base price, inventory, cash flow and inflation expectations</summary>
+          <p class="hint"><button type="button" class="why-rule" data-rule="expectations">Why expectations matter</button>
+            <button type="button" class="why-rule" data-rule="cpi">How inflation is measured</button></p>
           <form id="pricing-form" class="panel" novalidate>
             <p class="field-help">Base price = (inputs + labour + depreciation) × (1 + margin, after profit tax) ÷ (1 − production
               tax). The final price adds demand (buyers who can pay vs sellers, concentration) and inventory (unsold stock vs a
@@ -434,8 +438,8 @@
             <div class="field-row">
               <input id="gov-buy" type="number" min="0" step="0.5" value="0"> <span class="unit">units /day</span>
             </div>
-            <p class="field-help">Bought at the market price from agents with labour to spare, paid with newly created
-              money. The labour is used up in public works.</p>
+            <p class="field-help">Public works: bought at workers' asking wages from agents with labour to spare, paid from the
+              treasury's cash (bonds by your funding strategy; new money only if the central bank finances the treasury).</p>
           </div>
           <div class="field">
             <div class="field-head">
@@ -447,37 +451,47 @@
             <p class="field-help">Central bank rule: a bank's equity (its owners' money) must be at least this share of its
               loans, which are lent from third parties' deposits. At 12%, $1 of equity backs at most $8.33 of loans.</p>
           </div>
-          <h4 class="gov-sub">Fiscal policy: taxes and spending</h4>
+          <h4 class="gov-sub">Labour law <button type="button" class="why-rule" data-rule="phillips">Why wages move</button></h4>
           <div class="bank-fields gov-fields">
             <label>Minimum wage <span>$ <input data-policy="min_wage" type="number" min="0" step="5"> per day's work (0 = none)</span></label>
             <label>Wages are paid <span><select data-policy="pay_period" data-choice="1"><option value="daily">every day</option>
               <option value="weekly">every week</option><option value="monthly">every month</option></select> (salary tax withheld on payday)</span></label>
             <label>Minimum contract <span><input data-policy="min_contract_days" type="number" min="0" max="3600" step="30"> days (0 = gig economy, 360 = annual)</span></label>
             <label>Early-termination severance <span><input data-policy="severance_rate" data-scale="100" type="number" min="0" max="200" step="5"> % of remaining contracted wages</span></label>
+          </div>
+          <h4 class="gov-sub">Funding strategy: where the money comes from <button type="button" class="why-rule" data-rule="funding">Why it matters</button></h4>
+          <p class="field-help">Every expense is paid from cash the treasury already holds. Money raised and not spent stays in the
+            treasury for later.</p>
+          <div class="bank-fields gov-fields">
             <label>Production tax <span><input data-policy="tax_production" data-scale="100" type="number" min="0" max="100" step="1"> % of every sale</span></label>
             <label>Salary tax <span><input data-policy="tax_wage" data-scale="100" type="number" min="0" max="100" step="1"> % of wages</span></label>
             <label>Profit tax <span><input data-policy="tax_profit" data-scale="100" type="number" min="0" max="100" step="1"> % of profits</span></label>
-            <label>Unemployment benefit <span><input data-policy="benefit_rate" data-scale="100" type="number" min="0" max="1000" step="5"> % of the wage</span></label>
-          </div>
-          <h4 class="gov-sub">Money left in the treasury: your call</h4>
-          <p class="field-help">After the day's benefit, public works and spending policies, the treasury may still hold cash
-            (taxes, or savers' bond purchases). Each day it uses these shares, in this order, each of the cash still there
-            after the step before. Whatever you don't allocate stays in the treasury. Nothing is spent this way unless you choose it.</p>
-          <div class="bank-fields gov-fields">
-            <label>Repay debt early <span><input data-policy="surplus_repay_debt" data-scale="100" type="number" min="0" max="100" step="5"> % of treasury cash a day</span></label>
-            <label>Then hire idle labour (public works) <span><input data-policy="surplus_public_works" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left</span></label>
-            <label>Then pay out equally to everyone <span><input data-policy="surplus_transfers" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left</span></label>
-          </div>
-          <h4 class="gov-sub">Borrowing: government bonds</h4>
-          <div class="bank-fields gov-fields">
-            <label class="check">Government may borrow (sells bonds when taxes can't pay for its policies and the benefit) <input data-policy="bonds_enabled" type="checkbox"></label>
-            <label class="check">Savers may buy bonds with idle money even when the government doesn't need to borrow (the cash then sits in the treasury unless you allocate it below) <input data-policy="savings_to_bonds" type="checkbox"></label>
+            <label class="check">Issue government bonds <input data-policy="bonds_enabled" type="checkbox"></label>
+            <label>… issue them <span><select data-policy="bond_issue_mode" data-choice="1">
+              <option value="cover_spending">only when an expense lacks cash</option>
+              <option value="cash_buffer">also to keep a cash buffer</option>
+              <option value="fixed">also a fixed amount every month</option></select>
+              <button type="button" class="why-rule" data-rule="bond_issue">?</button></span></label>
+            <label>… fixed amount <span>$ <input data-policy="bond_issue_month" type="number" min="0" step="1000"> a month</span></label>
+            <label class="check">Savers may buy the bonds (not only banks) <input data-policy="savings_to_bonds" type="checkbox"></label>
             <label>Debt limit <span><input data-policy="debt_limit" data-scale="100" type="number" min="0" max="1000" step="5"> % of a year's GDP</span></label>
             <label>Bond rate = central bank rate + <span><input data-policy="bond_spread" data-scale="100" data-yearly="1" type="number" min="0" step="0.1"> % a year</span></label>
             <label>Risk premium at the debt limit <span><input data-policy="bond_risk_max" data-scale="100" type="number" min="0" step="1"> % a year (× (debt ÷ limit)²)</span></label>
             <label>Bonds repaid after <span><input data-policy="bond_days" type="number" min="1" max="3600" step="30"> days</span></label>
+            <label class="check danger-check">Central bank finances the treasury with new money (monetisation)
+              <button type="button" class="why-rule" data-rule="money_financing">?</button> <input data-policy="money_financing" type="checkbox"></label>
           </div>
-          <h4 class="gov-sub">Central bank</h4>
+          <h4 class="gov-sub">Spending strategy: where the money goes <button type="button" class="why-rule" data-rule="spending">Why it matters</button></h4>
+          <p class="field-help">Paid in this order, each only with cash on hand: interest on the debt, public works (labour bought each
+            day, above), the unemployment benefit, your spending policies (cards above), then what you do with cash left over.</p>
+          <div class="bank-fields gov-fields">
+            <label>Unemployment benefit <span><input data-policy="benefit_rate" data-scale="100" type="number" min="0" max="1000" step="5"> % of the wage</span></label>
+            <label>Cash left over: repay debt early <span><input data-policy="surplus_repay_debt" data-scale="100" type="number" min="0" max="100" step="5"> % of treasury cash a day</span></label>
+            <label>… then hire idle labour (public works) <span><input data-policy="surplus_public_works" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left</span></label>
+            <label>… then pay out equally to everyone <span><input data-policy="surplus_transfers" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left (the rest is kept)</span></label>
+          </div>
+          <h4 class="gov-sub">Central bank <button type="button" class="why-rule" data-rule="taylor">Why the Taylor rule</button>
+            <button type="button" class="why-rule" data-rule="transmission">How rates reach the economy</button></h4>
           <div class="bank-fields gov-fields">
             <label class="check">Set the interest rate automatically (Taylor rule, monthly; off: the rate above) <input data-policy="taylor_enabled" type="checkbox"></label>
             <label>… inflation target <span><input data-policy="inflation_target" data-scale="100" type="number" step="0.5"> % a year</span></label>

@@ -79,7 +79,7 @@ def _labour(world):
     full = b.get("full_capacity", 0.0) or 1.0
     parts = [_part(f"Lost: {LABELS[c].lower()}", lost.get(c, 0.0), full) for c in LOSS_CAUSES if lost.get(c, 0.0) > 1e-6]
     if b.get("survival_extra", 0.0) > 1e-6:
-        parts.append(_part("Extra survival effort (beyond what penalties leave)", -b["survival_extra"], full))
+        parts.append(_part("Extra survival effort (beyond what penalties leave)", b["survival_extra"], full))
     for key, label in (("own_business", "Own business"), ("hired_private", "Hired by firms"),
                        ("hired_public", "Hired by the government"), ("autonomous", "Autonomous production (own food, water)"),
                        ("looking", "Looking for work (offered, not hired)"), ("not_offered", "Not offered")):
@@ -213,3 +213,116 @@ def _mortgages(world):
     return {"metric": "mortgages", "title": "Mortgages", "value": len(loans),
             "summary": f"{len(loans)} mortgages. {why if not loans else ''}".strip(),
             "parts": parts, "notes": notes}
+
+
+# ---------- Why a rule exists: short explanations shown on click ----------
+
+RULES = {
+    "phillips": {
+        "title": "Wages follow a Phillips curve",
+        "what": "Each day the wage moves toward: indexation × expected inflation + slope × the labour-market gap, "
+                "where the gap is (labour employers can pay for − labour offered) ÷ the larger of the two. Wages fall "
+                "more slowly than they rise (downward rigidity) and never move more than the yearly cap.",
+        "why": "In real economies wages rise when labour is scarce and fall when it is plentiful, but slowly: a fifth "
+               "of US hourly workers see no nominal change in a year, and wage growth rarely passes 5–10% a year "
+               "without money printing. The earlier rule (speed doubling every month of shortage) let wages rise "
+               "16-fold in eight months and starved the economy.",
+        "setting": "Setup → Labour market: wage rule, Phillips slope, downward rigidity, yearly cap.",
+    },
+    "taylor": {
+        "title": "The Taylor rule",
+        "what": "Each month the central bank aims its rate at: neutral real rate + inflation + 0.5 × (inflation − "
+                "target) + 0.5 × output gap (the gap read from unemployment by Okun's law), and moves gradually "
+                "toward it (it keeps the smoothing share of last month's rate).",
+        "why": "It describes how real central banks have set rates since the 1990s. The coefficient on inflation "
+               "is above 1 (the Taylor principle): when inflation rises 1 point the rate rises 1.5, so the real "
+               "rate goes up and cools demand. Real central banks also move in small steps, which is the smoothing.",
+        "setting": "Government → Central bank; Products → pricing (smoothing, highest rate).",
+    },
+    "transmission": {
+        "title": "How interest rates reach the economy",
+        "what": "Two channels are modelled. Saving: discretionary spending (stocking up, leisure) is multiplied by "
+                "exp(−elasticity × (real rate − neutral rate)), so high real rates make people save. Investment: "
+                "a business is only bought or built when it earns more than the safe rate (bonds or bank deposits), "
+                "the cost of capital.",
+        "why": "Without them the rate only changed what savers earned, so higher rates *raised* spending and prices, "
+               "the opposite of real economies, where higher rates lower inflation after about 12–18 months.",
+        "setting": "Setup → Central government: saving elasticity.",
+    },
+    "funding": {
+        "title": "Every expense needs cash first",
+        "what": "The government pays only with cash already in the treasury: taxes collected, or money raised by "
+                "selling bonds under your issue rule. Raising money doesn't force spending: unspent cash stays in "
+                "the treasury for later.",
+        "why": "Treasuries can't print money; when they spend more than they have, they borrow first. The earlier "
+               "model quietly created new money whenever the treasury was short, which hid the cost of spending.",
+        "setting": "Government → Funding strategy.",
+    },
+    "bond_issue": {
+        "title": "When the government issues bonds",
+        "what": "Only when an expense lacks cash (the default); also to keep a cash buffer of N days of spending; or "
+                "also a fixed amount every month (the cash is kept for later). Banks buy first, then savers if you "
+                "allow it. The rate is the central bank's rate + a spread + a risk premium that grows with debt.",
+        "why": "Real governments plan their borrowing (an issuance calendar) to cover deficits and refinance old "
+               "debt. Letting savers lend whenever they liked drained money out of circulation into an idle treasury.",
+        "setting": "Government → Funding strategy.",
+    },
+    "money_financing": {
+        "title": "Monetisation: the central bank pays the treasury's bills",
+        "what": "When on, whatever the treasury can't pay is paid with newly created money.",
+        "why": "It's how hyperinflations start (Weimar Germany 1923, Zimbabwe 2008): money grows faster than "
+               "output, so prices do too. Most countries forbid it by law (the EU treaty bans the ECB from financing "
+               "governments directly). It's off by default; switch it on to show why.",
+        "setting": "Government → Funding strategy.",
+    },
+    "spending": {
+        "title": "Spending strategy",
+        "what": "Interest first, then public works, the unemployment benefit, your policies in order, then a share "
+                "of leftover cash to repay debt, hire idle labour or pay everyone equally; the rest is kept.",
+        "why": "A budget is a list of priorities. Showing the order and the funding of each item makes visible "
+               "what gets cut when money runs short, as in a real budget law.",
+        "setting": "Government → Spending strategy; policy cards.",
+    },
+    "job_choice": {
+        "title": "Job or working for yourself?",
+        "what": "Each day a worker compares what one unit of labour gets it: at the wage (after salary tax) it buys "
+                "wage ÷ price × relief of its most urgent need; fetching water or hunting gives rate × relief. "
+                "It only stays out of the job market when working alone is better.",
+        "why": "People take jobs because a wage buys more than they could make alone (specialisation and trade). "
+               "Self-production (subsistence farming, foraging) is a fallback that barely keeps people alive.",
+        "setting": "Setup → Labour: job choice, autonomous rates, practice cap.",
+    },
+    "efficiency": {
+        "title": "Needs only hurt work when they're serious",
+        "what": "A need only lowers how much an agent can work above the onset (0.5): drag = weight × (level − "
+                "onset) ÷ (1 − onset). Past 0.8, penalties add on (hunger −30%, sickness −50%, ...), and they apply to "
+                "every use of time, paid work or not.",
+        "why": "A mild headache or a late lunch doesn't cost a third of a working day, but real malnutrition and "
+               "illness do cut productivity. Before, 33% of all labour was lost on day 1.",
+        "setting": "Setup → Efficiency and wellbeing: onset, weights.",
+    },
+    "expectations": {
+        "title": "Inflation expectations",
+        "what": "Expected inflation = credibility × target + (1 − credibility) × an adaptive estimate that closes "
+                "half its gap to measured inflation every half-life. Wages and loan rates pass it on (Fisher effect).",
+        "why": "When people expect prices to rise they ask for higher wages and lenders charge more, which makes "
+               "inflation persistent. A credible central bank anchors expectations near its target.",
+        "setting": "Products → pricing: half-life, credibility, wage indexation.",
+    },
+    "cpi": {
+        "title": "Measuring inflation",
+        "what": "The first weeks are price discovery and don't count. After that a chained monthly index (100 = the "
+                "base day) compares the cost of the basket people actually buy.",
+        "why": "Statistics offices chain-link price indexes monthly. Measuring from day 1 counted the market finding "
+               "its level as inflation (+316%).",
+        "setting": "Setup → Central government: price-index warm-up.",
+    },
+}
+
+
+def explain_rule(key):
+    if key not in RULES:
+        raise ValueError(f"rule must be one of: {', '.join(RULES)}")
+    r = RULES[key]
+    return {"metric": key, "title": r["title"], "value": None, "summary": r["what"],
+            "parts": [], "notes": [f"Why it matters: {r['why']}", f"Where to change it: {r['setting']}"]}

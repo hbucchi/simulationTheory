@@ -1,0 +1,431 @@
+[
+ {
+  "day": 390,
+  "need_by": {
+   "hunger": 4,
+   "thirst": 19,
+   "boredom": 5,
+   "health": 10,
+   "energy": 0,
+   "shelter": 0
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 73323,
+  "tax_15d": 159293,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 82865,
+   "transfers": 81081,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    1.0,
+    84872
+   ]
+  ],
+  "median_money": 175,
+  "food": 273,
+  "water": 217,
+  "housing_price": 95234,
+  "mean_shelter": 0.02,
+  "mean_health": 0.22,
+  "mean_thirst": 0.42,
+  "mean_hunger": 0.42,
+  "job_capacity": 30.8,
+  "hired": 11.1,
+  "auto": 80.4
+ },
+ {
+  "day": 405,
+  "need_by": {
+   "hunger": 15,
+   "thirst": 15,
+   "boredom": 2,
+   "health": 14,
+   "energy": 0,
+   "shelter": 0
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 65706,
+  "tax_15d": 167827,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 84723,
+   "transfers": 91041,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    1.0,
+    91045
+   ]
+  ],
+  "median_money": 193,
+  "food": 276,
+  "water": 212,
+  "housing_price": 104286,
+  "mean_shelter": 0.02,
+  "mean_health": 0.24,
+  "mean_thirst": 0.42,
+  "mean_hunger": 0.42,
+  "job_capacity": 37.4,
+  "hired": 14.0,
+  "auto": 76.8
+ },
+ {
+  "day": 420,
+  "need_by": {
+   "hunger": 13,
+   "thirst": 21,
+   "boredom": 4,
+   "health": 22,
+   "energy": 0,
+   "shelter": 0
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 18310,
+  "tax_15d": 153231,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 83394,
+   "transfers": 115436,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    1.0,
+    126565
+   ]
+  ],
+  "median_money": 224,
+  "food": 247,
+  "water": 211,
+  "housing_price": 108733,
+  "mean_shelter": 0.02,
+  "mean_health": 0.29,
+  "mean_thirst": 0.43,
+  "mean_hunger": 0.41,
+  "job_capacity": 37.9,
+  "hired": 13.2,
+  "auto": 75.5
+ },
+ {
+  "day": 435,
+  "need_by": {
+   "hunger": 6,
+   "thirst": 23,
+   "boredom": 3,
+   "health": 19,
+   "energy": 1,
+   "shelter": 0
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 56967,
+  "tax_15d": 227611,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 79114,
+   "transfers": 114481,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    1.0,
+    101884
+   ]
+  ],
+  "median_money": 167,
+  "food": 254,
+  "water": 215,
+  "housing_price": 116780,
+  "mean_shelter": 0.02,
+  "mean_health": 0.29,
+  "mean_thirst": 0.43,
+  "mean_hunger": 0.4,
+  "job_capacity": 37.0,
+  "hired": 12.5,
+  "auto": 76.9
+ },
+ {
+  "day": 450,
+  "need_by": {
+   "hunger": 11,
+   "thirst": 12,
+   "boredom": 4,
+   "health": 21,
+   "energy": 1,
+   "shelter": 0
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 73441,
+  "tax_15d": 210422,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 79887,
+   "transfers": 113477,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    1.0,
+    117311
+   ]
+  ],
+  "median_money": 172,
+  "food": 305,
+  "water": 211,
+  "housing_price": 113090,
+  "mean_shelter": 0.02,
+  "mean_health": 0.31,
+  "mean_thirst": 0.43,
+  "mean_hunger": 0.4,
+  "job_capacity": 32.9,
+  "hired": 10.5,
+  "auto": 79.7
+ },
+ {
+  "day": 465,
+  "need_by": {
+   "hunger": 9,
+   "thirst": 34,
+   "boredom": 2,
+   "health": 20,
+   "energy": 4,
+   "shelter": 0
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 74796,
+  "tax_15d": 197012,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 83557,
+   "transfers": 115618,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    1.0,
+    113360
+   ]
+  ],
+  "median_money": 170,
+  "food": 369,
+  "water": 212,
+  "housing_price": 114384,
+  "mean_shelter": 0.02,
+  "mean_health": 0.32,
+  "mean_thirst": 0.44,
+  "mean_hunger": 0.4,
+  "job_capacity": 42.0,
+  "hired": 14.9,
+  "auto": 75.3
+ },
+ {
+  "day": 480,
+  "need_by": {
+   "hunger": 10,
+   "thirst": 11,
+   "boredom": 3,
+   "health": 28,
+   "energy": 6,
+   "shelter": 0
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 8551,
+  "tax_15d": 146801,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 86130,
+   "transfers": 118569,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    0.0,
+    119804
+   ]
+  ],
+  "median_money": 185,
+  "food": 379,
+  "water": 214,
+  "housing_price": 113437,
+  "mean_shelter": 0.02,
+  "mean_health": 0.32,
+  "mean_thirst": 0.42,
+  "mean_hunger": 0.4,
+  "job_capacity": 20.4,
+  "hired": 5.6,
+  "auto": 87.2
+ },
+ {
+  "day": 495,
+  "need_by": {
+   "hunger": 54,
+   "thirst": 57,
+   "boredom": 3,
+   "health": 37,
+   "energy": 5,
+   "shelter": 1
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 5573,
+  "tax_15d": 115347,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 88455,
+   "transfers": 38459,
+   "interest": 0
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    0.0,
+    29974
+   ]
+  ],
+  "median_money": 129,
+  "food": 288,
+  "water": 208,
+  "housing_price": 90792,
+  "mean_shelter": 0.02,
+  "mean_health": 0.35,
+  "mean_thirst": 0.46,
+  "mean_hunger": 0.46,
+  "job_capacity": 17.2,
+  "hired": 3.5,
+  "auto": 88.7
+ },
+ {
+  "day": 510,
+  "need_by": {
+   "hunger": 111,
+   "thirst": 97,
+   "boredom": 5,
+   "health": 55,
+   "energy": 16,
+   "shelter": 2
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 4067,
+  "tax_15d": 95582,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 87981,
+   "transfers": 17538,
+   "interest": 2
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    0.0,
+    17538
+   ]
+  ],
+  "median_money": 134,
+  "food": 219,
+  "water": 207,
+  "housing_price": 70274,
+  "mean_shelter": 0.02,
+  "mean_health": 0.38,
+  "mean_thirst": 0.5,
+  "mean_hunger": 0.5,
+  "job_capacity": 14.8,
+  "hired": 3.2,
+  "auto": 85.4
+ },
+ {
+  "day": 525,
+  "need_by": {
+   "hunger": 132,
+   "thirst": 133,
+   "boredom": 6,
+   "health": 67,
+   "energy": 26,
+   "shelter": 2
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 2282,
+  "tax_15d": 90410,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 82427,
+   "transfers": 15932,
+   "interest": 6
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    0.0,
+    15932
+   ]
+  ],
+  "median_money": 128,
+  "food": 191,
+  "water": 208,
+  "housing_price": 60274,
+  "mean_shelter": 0.03,
+  "mean_health": 0.41,
+  "mean_thirst": 0.54,
+  "mean_hunger": 0.55,
+  "job_capacity": 13.2,
+  "hired": 1.8,
+  "auto": 81.0
+ },
+ {
+  "day": 540,
+  "need_by": {
+   "hunger": 145,
+   "thirst": 156,
+   "boredom": 9,
+   "health": 87,
+   "energy": 46,
+   "shelter": 5
+  },
+  "homeless": 10,
+  "houses": 190,
+  "treasury": 5972,
+  "tax_15d": 63293,
+  "spend_15d": {
+   "public_works": 0,
+   "benefits": 76770,
+   "transfers": 6088,
+   "interest": 13
+  },
+  "policies": [
+   [
+    "Food and water safety net",
+    0.0,
+    10640
+   ]
+  ],
+  "median_money": 123,
+  "food": 190,
+  "water": 208,
+  "housing_price": 56832,
+  "mean_shelter": 0.03,
+  "mean_health": 0.44,
+  "mean_thirst": 0.59,
+  "mean_hunger": 0.6,
+  "job_capacity": 19.7,
+  "hired": 4.5,
+  "auto": 69.5
+ }
+]

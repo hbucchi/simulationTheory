@@ -553,17 +553,22 @@ class LaborMarket:
         (government.surplus_* shares of it, in order: repay debt, public works, transfers); the
         rest stays in the treasury. Only cash already there is used: nothing is borrowed or created."""
         gov = world.government
-        if gov.treasury <= 1e-6:
+        # Only cash above a reserve (surplus_reserve_days of average spending) counts as left over.
+        days = gov.spend_by_day[-30:]
+        daily = (sum(sum(v for k, v in d.items() if k != "debt_repaid") for d in days) / len(days)) if days else 0.0
+        reserve = world.rules.surplus_reserve_days * daily
+        spare = lambda: max(0.0, gov.treasury - reserve)
+        if spare() <= 1e-6:
             return
         # Each share is of what is left after the step before (a waterfall): 100% public works
         # then 100% transfers hires all the idle labour it can, and pays out whatever remains.
-        repay = gov.treasury * min(1.0, max(0.0, gov.surplus_repay_debt))
+        repay = spare() * min(1.0, max(0.0, gov.surplus_repay_debt))
         if repay > 1e-6 and gov.debt.bonds:
             gov.debt.repay_early(world, repay)
-        works = gov.treasury * min(1.0, max(0.0, gov.surplus_public_works))
+        works = spare() * min(1.0, max(0.0, gov.surplus_public_works))
         if works > 1e-6:
             stats["gov_hired"] += self._public_works(world, offers, remaining, math.inf, stats, budget=works)
-        transfers = gov.treasury * min(1.0, max(0.0, gov.surplus_transfers))
+        transfers = spare() * min(1.0, max(0.0, gov.surplus_transfers))
         if transfers > 1e-6 and world.agents:
             each = transfers / len(world.agents)
             for a in world.agents:

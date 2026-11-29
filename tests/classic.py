@@ -46,4 +46,5 @@ CLASSIC = {
     "interest_saving_elasticity": 0,
     "surplus_repay_debt": 0, "surplus_public_works": 0,
     "job_choice_enabled": False, "subsistence_skill_cap": 10,
+    "free_leisure_relief": 0, "depression_days": 0, "health_recovery": 0, "surplus_reserve_days": 0,
 }

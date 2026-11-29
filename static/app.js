@@ -1415,11 +1415,12 @@ function renderLabourBreakdown() {
   const b = L.breakdown, lost = L.lost_by || {};
   const full = b.full_capacity || 1;
   const segs = [["lost", "Lost to unmet needs", "var(--accent)", b.lost], ...USE_PARTS.map(([k, l, c]) => [k, l, c, b[k] || 0])];
+  const total = full + (b.survival_extra || 0);   // (parts add up to full capacity + survival effort beyond it)
   const bar = Object.assign(document.createElement("div"), { className: "stack-bar" });
   for (const [, l, c, v] of segs) {
     if (v <= 1e-6) continue;
     const s = Object.assign(document.createElement("span"), { title: `${l}: ${v.toFixed(1)} units (${(100 * v / full).toFixed(0)}%)` });
-    s.style.width = `${(100 * v / full).toFixed(2)}%`; s.style.background = c;
+    s.style.width = `${(100 * v / total).toFixed(2)}%`; s.style.background = c;
     bar.append(s);
   }
   const legend = Object.assign(document.createElement("div"), { className: "stack-legend" });
@@ -1446,12 +1447,12 @@ function renderLabourBreakdown() {
 }
 
 // ---------- "Why?" explanations of headline numbers ----------
-async function openExplain(metric) {
+async function openExplain(metric, kind = "metric") {
   const dlg = $("explain-dialog");
   if (!dlg) return;
   let e;
   try {
-    e = await (await fetch(`/api/explain?metric=${encodeURIComponent(metric)}`)).json();
+    e = await (await fetch(`/api/explain?${kind}=${encodeURIComponent(metric)}`)).json();
   } catch (err) {
     alert(err.message);
     return;
@@ -1474,6 +1475,13 @@ async function openExplain(metric) {
   dlg.showModal();
 }
 if ($("explain-close")) $("explain-close").onclick = () => $("explain-dialog").close();
+// "Why does this rule exist?" buttons anywhere on the page.
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest?.(".why-rule");
+  if (!btn) return;
+  e.preventDefault();
+  openExplain(btn.dataset.rule, "rule");
+});
 if ($("labour-why")) $("labour-why").onclick = () => openExplain("labour");
 if ($("mortgage-why")) $("mortgage-why").onclick = () => openExplain("mortgages");
 

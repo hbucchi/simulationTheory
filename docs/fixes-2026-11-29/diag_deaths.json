@@ -1,0 +1,554 @@
+[
+ {
+  "day": 150,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 26.6,
+  "wanted": 17.2,
+  "offered": 81.3,
+  "hired": 11.9,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 70.9,
+  "lost": 9.9,
+  "capacity_now": 90.1,
+  "lost_by": {
+   "health": 2.6,
+   "boredom": 4.7,
+   "depression": 2.2
+  },
+  "food": 377,
+  "water": 218,
+  "wage": 179,
+  "median_money": 290,
+  "mean_hunger": 0.3,
+  "mean_thirst": 0.36,
+  "mean_health": 0.5,
+  "mean_sleep": 0.38,
+  "treasury": 6130,
+  "gov_spent_today": {
+   "benefits": 4960,
+   "transfers": 1624,
+   "interest": 1,
+   "debt_repaid": 150
+  },
+  "safety_net_funded": [
+   1.0
+  ]
+ },
+ {
+  "day": 165,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 33.8,
+  "wanted": 21.4,
+  "offered": 72.4,
+  "hired": 15.4,
+  "gov_hired": 57.0,
+  "chose_autonomy": 0,
+  "autonomous": 0.5,
+  "lost": 18.0,
+  "capacity_now": 82.0,
+  "lost_by": {
+   "health": 3.6,
+   "boredom": 6.0,
+   "depression": 7.7
+  },
+  "food": 332,
+  "water": 221,
+  "wage": 179,
+  "median_money": 425,
+  "mean_hunger": 0.32,
+  "mean_thirst": 0.35,
+  "mean_health": 0.51,
+  "mean_sleep": 0.39,
+  "treasury": 19492,
+  "gov_spent_today": {
+   "public_works": 9199,
+   "benefits": 4075,
+   "transfers": 699
+  },
+  "safety_net_funded": [
+   1.0
+  ]
+ },
+ {
+  "day": 180,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 33.8,
+  "wanted": 21.5,
+  "offered": 63.5,
+  "hired": 16.0,
+  "gov_hired": 47.4,
+  "chose_autonomy": 0,
+  "autonomous": 0.8,
+  "lost": 27.0,
+  "capacity_now": 73.0,
+  "lost_by": {
+   "health": 5.0,
+   "energy": 0.7,
+   "boredom": 7.0,
+   "depression": 14.0
+  },
+  "food": 250,
+  "water": 216,
+  "wage": 179,
+  "median_money": 357,
+  "mean_hunger": 0.35,
+  "mean_thirst": 0.38,
+  "mean_health": 0.55,
+  "mean_sleep": 0.38,
+  "treasury": 18951,
+  "gov_spent_today": {
+   "public_works": 7416,
+   "benefits": 3387,
+   "transfers": 3172
+  },
+  "safety_net_funded": [
+   1.0
+  ]
+ },
+ {
+  "day": 195,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 25.5,
+  "wanted": 13.4,
+  "offered": 55.5,
+  "hired": 10.9,
+  "gov_hired": 44.7,
+  "chose_autonomy": 0,
+  "autonomous": 0.7,
+  "lost": 34.9,
+  "capacity_now": 65.1,
+  "lost_by": {
+   "thirst": 0.7,
+   "health": 7.2,
+   "energy": 1.1,
+   "boredom": 7.1,
+   "depression": 18.5
+  },
+  "food": 262,
+  "water": 216,
+  "wage": 178,
+  "median_money": 314,
+  "mean_hunger": 0.36,
+  "mean_thirst": 0.4,
+  "mean_health": 0.57,
+  "mean_sleep": 0.39,
+  "treasury": 21657,
+  "gov_spent_today": {
+   "public_works": 6743,
+   "benefits": 3188,
+   "transfers": 6338
+  },
+  "safety_net_funded": [
+   1.0
+  ]
+ },
+ {
+  "day": 210,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 32.2,
+  "wanted": 20.4,
+  "offered": 49.6,
+  "hired": 16.1,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 34.5,
+  "lost": 41.0,
+  "capacity_now": 59.0,
+  "lost_by": {
+   "thirst": 0.8,
+   "health": 8.5,
+   "energy": 1.6,
+   "boredom": 7.7,
+   "depression": 21.9
+  },
+  "food": 341,
+  "water": 216,
+  "wage": 178,
+  "median_money": 181,
+  "mean_hunger": 0.38,
+  "mean_thirst": 0.42,
+  "mean_health": 0.58,
+  "mean_sleep": 0.39,
+  "treasury": 10645,
+  "gov_spent_today": {
+   "benefits": 2391,
+   "transfers": 5089
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 225,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 47.4,
+  "wanted": 32.4,
+  "offered": 38.9,
+  "hired": 25.5,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 13.6,
+  "lost": 51.3,
+  "capacity_now": 48.7,
+  "lost_by": {
+   "thirst": 2.1,
+   "health": 10.3,
+   "energy": 2.5,
+   "boredom": 8.2,
+   "depression": 27.5
+  },
+  "food": 380,
+  "water": 212,
+  "wage": 178,
+  "median_money": 261,
+  "mean_hunger": 0.36,
+  "mean_thirst": 0.45,
+  "mean_health": 0.61,
+  "mean_sleep": 0.38,
+  "treasury": 11212,
+  "gov_spent_today": {
+   "benefits": 953,
+   "transfers": 16289
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 240,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 27.6,
+  "wanted": 14.9,
+  "offered": 33.0,
+  "hired": 10.5,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 23.2,
+  "lost": 57.5,
+  "capacity_now": 42.5,
+  "lost_by": {
+   "hunger": 0.8,
+   "thirst": 2.1,
+   "health": 11.8,
+   "energy": 3.4,
+   "boredom": 8.3,
+   "depression": 30.7
+  },
+  "food": 393,
+  "water": 216,
+  "wage": 178,
+  "median_money": 175,
+  "mean_hunger": 0.38,
+  "mean_thirst": 0.46,
+  "mean_health": 0.63,
+  "mean_sleep": 0.39,
+  "treasury": 17188,
+  "gov_spent_today": {
+   "benefits": 1598,
+   "transfers": 12746
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 255,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 28.4,
+  "wanted": 15.0,
+  "offered": 28.0,
+  "hired": 12.8,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 16.3,
+  "lost": 62.6,
+  "capacity_now": 37.4,
+  "lost_by": {
+   "hunger": 1.3,
+   "thirst": 3.2,
+   "health": 13.5,
+   "energy": 4.6,
+   "boredom": 8.2,
+   "depression": 31.4
+  },
+  "food": 370,
+  "water": 214,
+  "wage": 178,
+  "median_money": 124,
+  "mean_hunger": 0.41,
+  "mean_thirst": 0.5,
+  "mean_health": 0.67,
+  "mean_sleep": 0.4,
+  "treasury": 5155,
+  "gov_spent_today": {
+   "benefits": 1082,
+   "transfers": 6750
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 270,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 17.4,
+  "wanted": 6.8,
+  "offered": 22.1,
+  "hired": 5.1,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 18.9,
+  "lost": 69.0,
+  "capacity_now": 31.0,
+  "lost_by": {
+   "hunger": 3.3,
+   "thirst": 6.4,
+   "health": 15.4,
+   "energy": 4.9,
+   "boredom": 8.2,
+   "depression": 30.4
+  },
+  "food": 231,
+  "water": 219,
+  "wage": 178,
+  "median_money": 103,
+  "mean_hunger": 0.48,
+  "mean_thirst": 0.58,
+  "mean_health": 0.69,
+  "mean_sleep": 0.39,
+  "treasury": 14626,
+  "gov_spent_today": {
+   "benefits": 1214,
+   "transfers": 6529
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 285,
+  "alive": 200,
+  "deaths": 0,
+  "by_cause": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "job_capacity": 33.2,
+  "wanted": 21.3,
+  "offered": 16.6,
+  "hired": 16.6,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 1.4,
+  "lost": 74.3,
+  "capacity_now": 25.7,
+  "lost_by": {
+   "hunger": 6.1,
+   "thirst": 11.2,
+   "health": 15.8,
+   "energy": 4.8,
+   "boredom": 7.8,
+   "depression": 28.1
+  },
+  "food": 200,
+  "water": 167,
+  "wage": 178,
+  "median_money": 66,
+  "mean_hunger": 0.53,
+  "mean_thirst": 0.69,
+  "mean_health": 0.72,
+  "mean_sleep": 0.39,
+  "treasury": 6031,
+  "gov_spent_today": {
+   "transfers": 6314
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 300,
+  "alive": 167,
+  "deaths": 33,
+  "by_cause": {
+   "deaths_hunger": 6,
+   "deaths_thirst": 27,
+   "deaths_health": 0
+  },
+  "job_capacity": 17.6,
+  "wanted": 6.9,
+  "offered": 12.1,
+  "hired": 6.3,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 7.7,
+  "lost": 64.6,
+  "capacity_now": 20.9,
+  "lost_by": {
+   "hunger": 6.7,
+   "thirst": 9.6,
+   "health": 14.3,
+   "energy": 4.5,
+   "boredom": 6.3,
+   "depression": 22.8
+  },
+  "food": 172,
+  "water": 125,
+  "wage": 178,
+  "median_money": 45,
+  "mean_hunger": 0.57,
+  "mean_thirst": 0.69,
+  "mean_health": 0.73,
+  "mean_sleep": 0.4,
+  "treasury": 7264,
+  "gov_spent_today": {
+   "benefits": 413,
+   "transfers": 2807
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 315,
+  "alive": 132,
+  "deaths": 68,
+  "by_cause": {
+   "deaths_hunger": 13,
+   "deaths_thirst": 55,
+   "deaths_health": 0
+  },
+  "job_capacity": 18.3,
+  "wanted": 6.6,
+  "offered": 8.0,
+  "hired": 6.1,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 3.6,
+  "lost": 49.5,
+  "capacity_now": 17.0,
+  "lost_by": {
+   "hunger": 5.9,
+   "thirst": 6.3,
+   "health": 12.1,
+   "energy": 3.9,
+   "boredom": 4.8,
+   "depression": 16.4
+  },
+  "food": 105,
+  "water": 113,
+  "wage": 178,
+  "median_money": 32,
+  "mean_hunger": 0.6,
+  "mean_thirst": 0.64,
+  "mean_health": 0.73,
+  "mean_sleep": 0.4,
+  "treasury": 5274,
+  "gov_spent_today": {
+   "benefits": 136,
+   "transfers": 1625
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ },
+ {
+  "day": 330,
+  "alive": 114,
+  "deaths": 86,
+  "by_cause": {
+   "deaths_hunger": 19,
+   "deaths_thirst": 67,
+   "deaths_health": 0
+  },
+  "job_capacity": 15.1,
+  "wanted": 6.8,
+  "offered": 6.8,
+  "hired": 4.6,
+  "gov_hired": 0.0,
+  "chose_autonomy": 0,
+  "autonomous": 4.9,
+  "lost": 42.9,
+  "capacity_now": 15.1,
+  "lost_by": {
+   "hunger": 4.6,
+   "thirst": 5.6,
+   "health": 11.1,
+   "energy": 3.8,
+   "boredom": 4.0,
+   "depression": 13.5
+  },
+  "food": 82,
+  "water": 110,
+  "wage": 178,
+  "median_money": 26,
+  "mean_hunger": 0.57,
+  "mean_thirst": 0.65,
+  "mean_health": 0.74,
+  "mean_sleep": 0.39,
+  "treasury": 2614,
+  "gov_spent_today": {
+   "benefits": 153,
+   "transfers": 1058
+  },
+  "safety_net_funded": [
+   0.0
+  ]
+ }
+]

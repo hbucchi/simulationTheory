@@ -418,6 +418,9 @@ class Handler(SimpleHTTPRequestHandler):
         if self.path.startswith("/api/explain"):
             query = dict(p.split("=", 1) for p in self.path.partition("?")[2].split("&") if "=" in p)
             try:
+                if "rule" in query:
+                    from simulation.explain import explain_rule
+                    return self._json(explain_rule(query["rule"]))
                 return self._json(self.sim.explain(query.get("metric", "")))
             except ValueError as err:
                 return self._json({"error": str(err)}, 400)
