@@ -17,7 +17,7 @@ from .housing import HousingMarket
 from .shocks import Shocks
 from .modules.invest import cash_needed, transfer_shares
 from .report import Recorder
-from .catalog import CAPITAL_GOODS
+from .catalog import CAPITAL_GOODS, OWN_USE_GOODS
 from .rules import NEEDS, SPREADS, Rules
 
 # Soft but distinguishable colours, matching the UI palette.
@@ -30,6 +30,8 @@ PERISHABLE_BUFFER = 0.5
 PROCUREMENT_SELLERS = 3
 # Disposable income is smoothed over about a month (agent.disposable_avg, the consumption function's income).
 DISPOSABLE_SMOOTHING = 1 / 30
+# Demand that idle plant is judged against is averaged over about this many days.
+DEMAND_AVG_DAYS = 90
 # The inventory signal reads sellers' stock averaged over about this many days.
 STOCK_SMOOTHING_DAYS = 30
 # Sell-through (share of output that doesn't expire) is measured over this many days and
@@ -73,6 +75,7 @@ class World:
         self.unmet_today = {}         # units buyers wanted today and found no seller for (see unmet)
         self.normal_build = {}        # good -> (tick, build cost firms plan on) (see normal_build_cost)
         self.stock_held_avg = {}      # good -> sellers' unsold stock, averaged over about a month
+        self.demand_avg = {}          # good -> demand a day, averaged over about a quarter (idle plant)
         # Personality traits come from their own stream, so adding traits doesn't change the rest.
         self.personality_rng = self.streams["personality"]
         self.agents = []
@@ -753,9 +756,38 @@ class World:
         """Daily wear such that a share loses depreciation[good] over a year (compounding)."""
         return 1 - (1 - self.rules.depreciation.get(good, 0.0)) ** (1 / self.year_steps())
 
+    def idle_scrap_per_step(self, good):
+        """Extra wear a day on plant nobody needs: idle_scrap_rate a year x the share of the industry's
+        capacity beyond its demand (a quarter's average, stock-outs included) at normal_utilisation.
+        Unused plant isn't maintained and firms close what they can't use, so capacity follows demand
+        down (it follows it up by building, where q > 1). Capital goods (lumpy demand: room for
+        investment booms), housing (its output becomes houses) and own-use services are left alone."""
+        r = self.rules
+        if r.idle_scrap_rate <= 0 or good in CAPITAL_GOODS or good in OWN_USE_GOODS or good == "housing":
+            return 0.0
+        flow = self.market_flows.get(good)
+        demand = self.demand_avg.get(good)
+        if not flow or demand is None or flow[2] <= 0:
+            return 0.0
+        idle = max(0.0, 1.0 - demand / (r.normal_utilisation * flow[2]))
+        return 1 - (1 - r.idle_scrap_rate * idle) ** (1 / self.year_steps())
+
+    def update_demand_avg(self):
+        """Each good's demand a day (consumed, used, built in, wanted but not found), averaged over about a
+        quarter (DEMAND_AVG_DAYS): what idle plant is judged against."""
+        for g in self.rules.active_goods:
+            flow = self.market_flows.get(g)
+            if not flow:
+                continue
+            avg = self.demand_avg.get(g)
+            self.demand_avg[g] = flow[0] if avg is None else avg + (flow[0] - avg) / DEMAND_AVG_DAYS
+
     def depreciate(self):
-        """Plants wear out: every asset share shrinks a little each step (see rules.depreciation)."""
-        rates = {g: self.depreciation_per_step(g) for g in self.rules.active_goods}
+        """Plants wear out: every asset share shrinks a little each step (see rules.depreciation), and
+        plant nobody needs a little faster (see idle_scrap_per_step)."""
+        self.update_demand_avg()
+        rates = {g: 1 - (1 - self.depreciation_per_step(g)) * (1 - self.idle_scrap_per_step(g))
+                 for g in self.rules.active_goods}
         for a in self.agents:
             for g in list(a.assets):
                 lost = a.assets[g] * rates.get(g, 0.0)
@@ -834,7 +866,12 @@ class World:
             life = rules.shelf_life.get(good, 0) if rules.expiry_enabled else 0
             if life:
                 days = min(days, life * PERISHABLE_BUFFER)
-            buffer = max(least, self.planned_output(good, shares) * days)
+            buffer = self.planned_output(good, shares) * days
+            if life and rules.perishables_to_demand:
+                # Nobody bakes more bread than sells before it goes stale: a perishable stock is at most
+                # what this plant's share of the market's demand clears in half its shelf life.
+                buffer = min(buffer, self.expected_sales(good, shares) * life * PERISHABLE_BUFFER)
+            buffer = max(least, buffer)
             if held >= buffer + economy.input_target(agent, good, rules):
                 return 0.0
         # Owners of a good that goes to waste make less of it for a while (sell-through: the share
