@@ -28,6 +28,8 @@ AGENT_COLORS = ["#6c72f0", "#f08a6c", "#4fbf96", "#e9b949", "#a77de0", "#4aa3df"
 PERISHABLE_BUFFER = 0.5
 # A purchasing department tries at most this many sellers a day for each input it is short of.
 PROCUREMENT_SELLERS = 3
+# Disposable income is smoothed over about a month (agent.disposable_avg, the consumption function's income).
+DISPOSABLE_SMOOTHING = 1 / 30
 # Sell-through (share of output that doesn't expire) is measured over this many days and
 # never counts as less than MIN_SELL_THROUGH (so an industry can always restart).
 SELL_THROUGH_DAYS = 60
@@ -1537,6 +1539,10 @@ class World:
                 self.government.collect("production", tax)
             # Units bought beyond its needs: industry inputs or a stockpile.
             inputs = {r: n for r, n in stocked.items() if economy.input_target(buyer, r, rules)}
+            if inputs:
+                # A business's cost (deducted from its profit before profit tax and dividends).
+                buyer.flow["inputs_cost"] = buyer.flow.get("inputs_cost", 0.0) + sum(
+                    n * prices.get(r, 0.0) for r, n in inputs.items())
             hoard = {r: n for r, n in stocked.items() if r not in inputs}
             note = f" ({economy.describe(inputs)} as industry inputs)" if inputs else ""
             note += f" ({economy.describe(hoard)} to stockpile)" if hoard else ""
@@ -1590,7 +1596,8 @@ class World:
         return self.government.money_created + self.government.llr_outstanding
 
     def retain_earnings(self):
-        """Each owner's companies keep part of this step's profit (goods sold minus wages paid) as
+        """Each owner's companies keep part of this step's net profit (goods sold minus wages, inputs and
+        the wear of plant) as
         company cash and pay the rest out to the owner as dividends: the owner's payout_ratio
         (a personality trait) decides the split. Company cash pays wages and builds new capacity
         in the owner's own industries (Build). Two limits, as for real companies:
@@ -1603,12 +1610,20 @@ class World:
         for a in self.agents:
             wages = a.flow.get("wages_paid", 0.0)
             a.wage_avg = 0.95 * getattr(a, "wage_avg", 0.0) + 0.05 * wages
+            # Disposable income (what it can spend without running down its savings): its income
+            # minus sales of goods (a business's revenue isn't its owner's income), plus dividends.
+            earned = a.flow["income"] - a.flow["sources"].get("goods", 0.0)
             if not a.assets:
                 if a.company_cash:
                     a.money += a.company_cash
                     a.company_cash = 0.0
+                a.disposable_avg += DISPOSABLE_SMOOTHING * (earned - a.disposable_avg)
                 continue
-            profit = a.flow["sources"].get("goods", 0.0) - wages
+            # Net profit, as a tax return would have it: sales minus wages, inputs bought and the wear of
+            # its plant (a capital allowance: what the worn-out part would cost to replace today).
+            wear = sum(shares * (self.build_cost_money(g, prices) or 0.0) * self.depreciation_per_step(g)
+                       for g, shares in a.assets.items() if g in self.rules.active_goods)
+            profit = a.flow["sources"].get("goods", 0.0) - wages - a.flow.get("inputs_cost", 0.0) - wear
             if profit > 0:
                 # Profit tax first, then the split between dividends and retained earnings.
                 tax = min(a.money, self.government.tax("profit", profit))
@@ -1621,7 +1636,11 @@ class World:
                     a.money -= keep
                     a.company_cash += keep
                     self.retained_total += keep
+                earned += profit - max(0.0, keep)          # the dividend
+            else:
+                earned += profit                            # a loss comes out of the owner's income
             if a.company_cash <= 0:
+                a.disposable_avg += DISPOSABLE_SMOOTHING * (earned - a.disposable_avg)
                 continue
             # The owner's own budget comes first, then nothing idle above what the company can use.
             short = budget_needed(a, prices, self) - economy.money_of(a)
@@ -1631,6 +1650,8 @@ class World:
                 a.company_cash -= payout
                 a.money += payout
                 self.retained_total -= payout
+                earned += payout
+            a.disposable_avg += DISPOSABLE_SMOOTHING * (earned - a.disposable_avg)
 
     def company_cash_cap(self, agent, prices):
         """Most company cash an owner's companies keep: a month of its wage bill plus what one new

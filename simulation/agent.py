@@ -107,6 +107,7 @@ class Agent:
         self.input_credit = {}  # input good -> fraction of a unit already taken from stock (Production)
         # Smoothed per-step income and consumption (for income / consumption inequality).
         self.income_avg = 0.0
+        self.disposable_avg = 0.0   # smoothed disposable income a day (wages, dividends, rent, benefits)
         self.consumption_avg = 0.0
         self.project = None      # building project (Build): {"good", "shares", "need", "started"}
         self.deposits = {}       # bank id -> balance (kept in step by banking.py)
