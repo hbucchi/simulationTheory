@@ -52,6 +52,17 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   profits are not recycled into demand (Kalecki: workers spend what they earn, owners must spend what
   they earn). The cap waits for rank 3 (profits recycled).
 
+- **Iteration 2** (profit tax, consumption function). Bugs: profit tax and the dividend split were
+  computed on sales minus wages only, so input costs and the wear of plant were taxed as profit
+  (downstream firms paid tax on their suppliers' value added); owners and workers spent on comfort
+  only out of savings, never out of income. Fixed: net profit (sales - wages - inputs - capital
+  allowance); a consumption function (lavishness x leisure_income_share of disposable income above
+  living costs, plus the wealth channel). Unemployment 5-11% -> 4.4-6.3% on 4 seeds. Tried and
+  reverted: production smoothing (stock-adjustment) cut disguised employment (unemployment 33-37%)
+  without reducing waste, so **waste is not from production buffers**: next iteration finds where
+  goods rot. Also found: rent is a sane ~25% of median income, but only the 20 owners own homes
+  (every worker rents): rank 4 (household wealth).
+
 ## Done
 
 | Item | Done in |

@@ -47,6 +47,26 @@ class LeisureTests(unittest.TestCase):
         self.assertEqual(frugal.money, 1e6)
 
 
+    def test_income_above_living_costs_is_spent_even_without_savings(self):
+        # Keynes's consumption function: a lavish worker with no savings beyond its month's budget still
+        # spends out of an income above its living costs; with no such surplus it doesn't.
+        w = world(trade_radius=5000)
+        w.create_agent(needs=CALM, money=0, inventory={**EMPTY, "games": 500})
+        earner = w.create_agent(needs=CALM, money=2000, inventory=EMPTY, lavishness=1.0)
+        broke = w.create_agent(needs=CALM, money=2000, inventory=EMPTY, lavishness=1.0)
+        w.update_demand()
+        prices = {**w.current_prices(), **{g: 10.0 for g in GOODS}}
+        w.current_prices = lambda include_labor=True: prices
+        w.rules.leisure_rate = 0.0                       # (only the income channel)
+        earner.disposable_avg = economy.living_cost(earner, prices, w.rules) + 500
+        broke.disposable_avg = 0.0
+        for _ in range(5):
+            Leisure().on_step(earner, w)
+            Leisure().on_step(broke, w)
+        self.assertLess(earner.money, 2000)
+        self.assertEqual(broke.money, 2000)
+
+
 class GroupTests(unittest.TestCase):
     def test_players_set_a_trait_for_a_group(self):
         w = World(seed=2, rules=Rules.from_dict({"agents": 20}))

@@ -228,6 +228,13 @@ class Rules:
     personality_enabled: bool = True
     lavishness: object = field(default_factory=lambda: {"dist": "uniform", "min": 0.0, "max": 1.0})
     leisure_rate: float = 0.02
+    # Consumption out of income (Keynes's consumption function): every day an agent also spends
+    # lavishness x leisure_income_share of its disposable income above its living costs (wages,
+    # dividends, rent, benefits; smoothed over a month) on comfort goods. With lavishness spread 0-1,
+    # the average marginal propensity to consume out of surplus income is half of this (households
+    # spend about half of a windfall within months: Parker et al. 2013). Without it, profits came back
+    # as spending only once they had piled up as savings, and the economy ran short of demand.
+    leisure_income_share: float = 1.0
     leisure_needs: list = field(default_factory=lambda: ["boredom", "health"])
     adaptation_needs: list = field(default_factory=lambda: ["boredom"])
     adaptation_strength: float = 0.5
@@ -1142,6 +1149,7 @@ LIMITS = {
     "bargaining_spread": (0, 2, "float"),
     "efficiency_weights": ((NEEDS, 0, 5, False), None, "map"),
     "depression_penalty": (0, 1, "float"),
+    "leisure_income_share": (0, 1, "float"),
     "min_efficiency": (0, 1, "float"),
     "productivity_growth_steps": (1, 100000, "int"),
     "min_investment": (0.01, 1e9, "float"),

@@ -17,10 +17,17 @@ def world(**rules):
                                                 "tax_production": 0, "tax_wage": 0, "tax_profit": 0, "benefit_rate": 0, **rules}))
 
 
-def owner_with_profit(w, payout, sales, wages=0.0, money=1e6):
+def wear(w, a):
+    """The capital allowance: what the plant's wear today would cost to replace."""
+    prices = w.current_prices()
+    return sum(n * w.build_cost_money(g, prices) * w.depreciation_per_step(g) for g, n in a.assets.items())
+
+
+def owner_with_profit(w, payout, sales, wages=0.0, money=1e6, inputs=0.0):
     a = w.create_agent(needs=CALM, money=money, assets={"water": 1}, payout_ratio=payout)
     a.flow["sources"]["goods"] = sales
     a.flow["wages_paid"] = wages
+    a.flow["inputs_cost"] = inputs
     a.wage_avg = 1e6          # (company cash cap not binding)
     return a
 
@@ -28,10 +35,11 @@ def owner_with_profit(w, payout, sales, wages=0.0, money=1e6):
 class RetainedEarningsTests(unittest.TestCase):
     def test_profit_is_split_by_the_owners_payout_ratio(self):
         w = world()
-        a = owner_with_profit(w, payout=0.3, sales=1000, wages=200)    # profit 800
+        a = owner_with_profit(w, payout=0.3, sales=1000, wages=200, inputs=100)
+        profit = 1000 - 200 - 100 - wear(w, a)          # net of inputs and the plant's wear
         w.retain_earnings()
-        self.assertAlmostEqual(a.company_cash, 0.7 * 800)
-        self.assertAlmostEqual(a.money, 1e6 - 0.7 * 800)
+        self.assertAlmostEqual(a.company_cash, 0.7 * profit)
+        self.assertAlmostEqual(a.money, 1e6 - 0.7 * profit)
         self.assertAlmostEqual(w.base_money(), 1e6)                    # only moved
 
     def test_paying_everything_out_keeps_nothing(self):

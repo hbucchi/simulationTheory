@@ -46,9 +46,11 @@ class TaxTests(unittest.TestCase):
         a = w.create_agent(needs=CALM, money=1e6, assets={"water": 1}, payout_ratio=0.5)
         a.flow["sources"]["goods"] = 1000
         a.wage_avg = 1e6
+        prices = w.current_prices()
+        profit = 1000 - w.build_cost_money("water", prices) * w.depreciation_per_step("water")  # less the wear
         w.retain_earnings()
-        self.assertAlmostEqual(w.government.revenue["profit"], 200)
-        self.assertAlmostEqual(a.company_cash, 400)    # half of what's left after tax
+        self.assertAlmostEqual(w.government.revenue["profit"], 0.2 * profit)
+        self.assertAlmostEqual(a.company_cash, 0.5 * 0.8 * profit)    # half of what's left after tax
 
     def test_production_tax_is_paid_on_sales(self):
         w = World(seed=3, rules=Rules.from_dict({"agents": 20, "tax_production": 0.05}))

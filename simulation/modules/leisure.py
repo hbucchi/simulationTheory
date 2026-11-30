@@ -3,8 +3,9 @@ from .base import Module
 
 
 class Leisure(Module):
-    """Spending grows with wealth (personality module): every day an agent with money beyond its
-    budget spends lavishness x rules.leisure_rate of that spare money on comfort goods (the
+    """Spending grows with wealth and income (personality module): every day an agent spends
+    lavishness x (rules.leisure_rate of its money beyond a month's budget + rules.leisure_income_share
+    of its disposable income above its living costs) on comfort goods (the
     rules.leisure_needs: entertainment and health by default), buying the good that gives the most
     relief per dollar from sellers within its trading radius, and enjoys it at once. Frugal agents
     (lavishness near 0) barely spend; lavish ones become big customers of the upper industries.
@@ -13,16 +14,21 @@ class Leisure(Module):
     def on_step(self, agent, world):
         rules = world.rules
         lavish = agent.personality.get("lavishness", 0.0)
-        if not rules.personality_enabled or lavish <= 0 or rules.leisure_rate <= 0 or not rules.commerce_enabled:
+        if not rules.personality_enabled or lavish <= 0 or (rules.leisure_rate <= 0 and rules.leisure_income_share <= 0) or not rules.commerce_enabled:
             return
         if economy.in_danger(agent, rules):
             return
-        from .invest import budget_needed
+        from .invest import budget_needed, cash_needed
         prices = world.current_prices()
         spare = economy.money_of(agent) - budget_needed(agent, prices, world)
-        if spare <= rules.min_investment:
+        # Out of wealth (savings above a month's budget) and out of income above living costs.
+        surplus = max(0.0, agent.disposable_avg - economy.living_cost(agent, prices, rules))
+        budget = (max(0.0, spare) * rules.leisure_rate + surplus * rules.leisure_income_share) * lavish
+        budget *= world.spend_factor()                          # (saves more when real rates are high)
+        # Never into the cash it needs for what it must buy now.
+        budget = min(budget, economy.money_of(agent) - cash_needed(agent, prices, rules))
+        if budget <= 0:
             return
-        budget = spare * rules.leisure_rate * lavish * world.spend_factor()   # (saves more when real rates are high)
         radius = rules.trade_radius if rules.trade_radius > 0 else float("inf")
         for need in rules.leisure_needs:
             if need not in rules.consumer_needs or budget <= 0:
