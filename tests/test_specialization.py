@@ -50,6 +50,20 @@ class SkillTests(unittest.TestCase):
         order = sorted([novice, expert], key=lambda x: x.asking_wage / skill(x, "water", w.rules))
         self.assertIs(order[0], expert)
 
+    def test_experienced_workers_are_paid_for_the_work_they_do(self):
+        # Paid per unit of work: an expert (twice the work in the same time) earns twice a novice's pay
+        # for the same time, so experience shows up in wages, not only in the employer's profit.
+        w = world(job_matching_enabled=False)
+        w.create_agent(needs=CALM, money=1e6, inventory={**EMPTY, "water": 300, "food": 300},
+                       assets={**EMPTY, "grain": 20})                   # a farm (and water to buy)
+        novice = w.create_agent(needs=CALM, money=0, inventory=EMPTY, labor_capacity=0.5)
+        expert = w.create_agent(needs=CALM, money=0, inventory=EMPTY, labor_capacity=0.5)
+        expert.experience["grain"] = 1e6
+        w.step()
+        pay = {a.name: a.flow.get("pay_gross", 0.0) / a.labor_sold for a in (novice, expert) if a.labor_sold > 0}
+        self.assertEqual(len(pay), 2)
+        self.assertAlmostEqual(pay[expert.name] / pay[novice.name], skill(expert, "grain", w.rules), places=2)
+
     def test_off_means_no_skills(self):
         w = world(specialization_enabled=False)
         a = w.create_agent(needs=CALM, money=0, inventory=EMPTY)

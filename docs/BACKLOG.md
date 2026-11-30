@@ -109,6 +109,15 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   volatility 3.7% -> 3.15%, real wage 1.58 -> 1.61. The remaining swing is firms' synchronized
   on-off production (an inventory cycle with far too much amplitude).
 
+- **Iteration 8** (who gets the return to experience). Found: workers were paid per unit of time, so an
+  expert doing twice the work earned what a first-day hire earned and the employer kept the whole
+  return to experience. Fixed: pay per unit of work (asking wage x skill in that job); at the same price
+  per unit of work, the more experienced worker is hired first. Moving income from owners (who spend
+  little of it) to workers (who spend most of it) raised demand (Kalecki): on 8 seeds year-average
+  unemployment 11.7% -> 2.9-5.6%, its swing 8 -> 1.7-4.7 pts, labour share ~45% -> 65%, top-10% wealth
+  98% -> 94-95%. Costs: CPI monthly volatility 3.15% -> 4.4%, real wage 1.61 -> 1.50 (labour costs
+  more). Tried and reverted: tapering output as the store fills (unemployment 18%).
+
 ## Done
 
 | Item | Done in |
