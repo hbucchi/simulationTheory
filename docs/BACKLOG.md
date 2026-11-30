@@ -118,6 +118,22 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   98% -> 94-95%. Costs: CPI monthly volatility 3.15% -> 4.4%, real wage 1.61 -> 1.50 (labour costs
   more). Tried and reverted: tapering output as the store fills (unemployment 18%).
 
+- **CPI swings investigated (2026-11-30)**. Monthly CPI volatility ~4.4% (real: 0.3-0.5%). Findings:
+  (1) no daily jumps (daily moves < 0.45%): the swings are slow drifts lasting weeks; sampling one day a
+  month instead of the month's average adds ~25% (seed 21: 3.0% -> 2.2%). (2) Almost all of it is the
+  inventory signal: wages, capital costs and markups barely move; for the upper layers it arrives through
+  input costs. (3) The stocks themselves cycle: perishables with large overcapacity (electricity ~14x
+  demand, meat ~6x, upper services ~15x) are made in batches sized by capacity, rot, then run out
+  (meat: 6x normal stock at day 60, 0.4x from day 110). Electricity, an input to ten goods, carries its
+  cycle into all of them. (4) The signal also lags about two months (a month's average + 1/30 of the gap
+  a day), so meat was priced dear in its glut and cheap on empty shelves. Tested: a shorter lag scaled to
+  shelf life made volatility worse (5.4%: the price follows the stock swings more faithfully); inventory
+  elasticity 0.5 instead of 1 cut it only to 3.4%. **Root cause = the same as waste**: perishable
+  industries far larger than demand (start sizing by a catalogue plan, not by what people choose) and
+  production in capacity-sized batches. Candidate fixes, in order: scrap persistently idle plant
+  (capacity follows demand), then produce perishables to demand (now viable once overcapacity is gone),
+  then calibrate the inventory elasticity to evidence; publish the CPI as a month's average.
+
 ## Done
 
 | Item | Done in |
