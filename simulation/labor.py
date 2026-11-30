@@ -527,8 +527,11 @@ class LaborMarket:
             good = employer.main_good
             # Specialization: the cheapest labour per unit of work done in its industry first
             # (asking wage / skill), so experienced workers are hired first.
+            # Workers are paid per unit of work done (their asking wage x their skill there), so the
+            # price of a unit of work is each one's asking wage; at the same price the more experienced
+            # worker is hired first (more work per job).
             pool = offers if not rules.specialization_enabled or good is None else sorted(
-                offers, key=lambda w: w.asking_wage / skill(w, good, rules))
+                offers, key=lambda w: (w.asking_wage, -skill(w, good, rules)))
             books.append([employer, want, budget, good, pool])
 
         def hire_from(book, pool):
@@ -539,11 +542,15 @@ class LaborMarket:
                 if worker is employer or remaining[worker] <= 1e-9:
                     continue
                 s = skill(worker, good, rules)
-                affordable = budget / worker.asking_wage if worker.asking_wage > 0 else remaining[worker]
+                # Pay per unit of its time: its asking wage per unit of work x the work it does in that
+                # time. (Paid per unit of time, an experienced worker did twice the work for the same
+                # pay: employers kept the whole return to experience and every wage was the same.)
+                pay = worker.asking_wage * s
+                affordable = budget / pay if pay > 0 else remaining[worker]
                 units = min(remaining[worker], want / s, affordable)       # units of the worker's time
                 if units <= 1e-9:
                     continue
-                self._hire(employer, worker, units, worker.asking_wage, stats, world.government,
+                self._hire(employer, worker, units, pay, stats, world.government,
                            self.payroll if period > 1 else None, effective=units * s, good=good)
                 if matched is not None:
                     if worker.employer_id is None:
@@ -556,11 +563,11 @@ class LaborMarket:
                     kept.add(worker)
                 remaining[worker] -= units
                 want -= units * s
-                budget -= units * worker.asking_wage
+                budget -= units * pay
                 if min_contract > 0:
                     self.contracts.append({
                         "employer_id": employer.id, "worker_id": worker.id, "units": units,
-                        "wage": worker.asking_wage, "good": good, "end_tick": world.tick + min_contract,
+                        "wage": pay, "good": good, "end_tick": world.tick + min_contract,
                     })
             book[1], book[2] = want, budget
 
