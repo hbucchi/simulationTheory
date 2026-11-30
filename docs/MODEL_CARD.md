@@ -28,6 +28,17 @@ setting, and each realistic rule has a "Why?" explanation in the interface.
 | Expectations | Anchored to the target by credibility, otherwise adaptive with a 180-day half-life | Expectations-augmented Phillips curve |
 | Measurement | GDP = value added; chained CPI rebased when players take over; core = 12-month trimmed mean; ILO labour statistics | SNA 2008, ILO 2013, Dallas Fed trimmed mean |
 
+## Changes on 2026-11-30 (improvement loop, details in BACKLOG.md)
+
+Pay per unit of work (experience raises wages); a consumption function (spending out of income);
+per-good diminishing returns (variety); supply contracts and stock-out signals; profit tax on net
+profit; normal (smoothed) capital costs in prices; a month's average stock in the inventory signal,
+closing a share of its gap; a settled start that ends when prices have settled; a cash reserve sized
+on a year's commitments; makers of goods that keep may hold the stock the market needs. On 8 seeds
+(settled start + 1 year): unemployment ~3-6% (year average), labour share ~65%, real wage ~1.5 days
+of living per day of work, CPI monthly volatility ~4.4%, no deaths. Waste (~20% of GDP, perishable
+services) and price cycles remain the main gaps. The table below is from 2026-11-29.
+
 ## Calibration targets (default economy, 200 agents, no policy changes)
 
 Graded live on the dashboard's **Model health** card (green = inside the range real economies show).
