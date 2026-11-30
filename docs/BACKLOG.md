@@ -89,6 +89,14 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   (log) gap a day, still at most 1%. Monthly CPI volatility (sd of monthly changes, 4 seeds) 5.1% ->
   3.1%; real CPIs move about 0.3-0.5% a month, so price cycles stay on the backlog (rank 6).
 
+- **Iteration 6** (water's permanent premium). Found: water sold 30-40% above its full cost for years
+  while its plants stood half idle: a fixed cap of 200 units per maker (max_output_stock) let the three
+  makers hold at most 600 units against the ~900 a month of sales needs, so the inventory signal read
+  "short" forever. Fixed: for goods that keep, the cap never stops a maker below its share of the stock
+  the market counts as normal (30 days of its demand); perishables keep the fixed cap (relaxing it for
+  them in iteration 3 raised waste). 8 seeds: real wage 1.40 -> 1.59 days of living per day of work,
+  green facts 4.75 -> 5.5 on seeds 25-28; unemployment unchanged (~14%, 4-28% across seeds).
+
 ## Done
 
 | Item | Done in |
