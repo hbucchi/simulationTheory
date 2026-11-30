@@ -2,45 +2,835 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Agent Simulation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b2545">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>EconSim · Economy training simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>Agent Simulation</h1>
-    <div class="tick">Tick <span id="tick">0</span></div>
-  </header>
+  <div class="app">
+    <aside class="sidenav" aria-label="Sections">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+            <rect width="32" height="32" rx="7" fill="url(#econLogoBg)"/>
+            <path d="M7 22L12.5 16.5L16.5 19.5L24.5 10.5" stroke="#ec5a3a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="24.5" cy="10.5" r="2.2" fill="#ec5a3a"/>
+            <path d="M7 25H25" stroke="rgba(255,255,255,0.28)" stroke-width="1.5" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="econLogoBg" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#2a2a2a"/>
+                <stop offset="1" stop-color="#111111"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-name">EconSim</div>
+          <div class="brand-sub">Executive Macro Lab</div>
+        </div>
+      </div>
+      <nav class="tabs nav-list" role="tablist">
+        <div class="nav-group-label">Overview</div>
+        <button role="tab" data-tab="dashboard" class="active">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button role="tab" data-tab="overview">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+          <span>Map &amp; people</span>
+        </button>
+        <div class="nav-group-label">Economy</div>
+        <button role="tab" data-tab="products">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>
+          <span>Products</span>
+        </button>
+        <button role="tab" data-tab="housing">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+          <span>Housing</span>
+        </button>
+        <button role="tab" data-tab="banks">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11M20 10v11M8 14v3M12 14v3M16 14v3"/></svg>
+          <span>Banks</span>
+        </button>
+        <div class="nav-group-label">Policy &amp; Tools</div>
+        <button role="tab" data-tab="government">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>
+          <span>Government</span>
+        </button>
+        <button role="tab" data-tab="lab">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4 19a2 2 0 0 0 1.7 3h12.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7 15h10"/></svg>
+          <span>Lab</span>
+        </button>
+        <button role="tab" data-tab="report">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          <span>Reports</span>
+        </button>
+        <button role="tab" data-tab="manage">
+          <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+          <span>Edit agents</span>
+        </button>
+      </nav>
+      <div class="nav-foot">
+        <button id="open-setup" class="soft">New game &amp; rules</button>
+        <button id="theme-toggle" class="theme-btn" type="button" title="Switch light / dark theme">Dark mode</button>
+      </div>
+    </aside>
 
-  <section class="controls">
-    <div class="group">
-      <button id="step">Step</button>
-      <button id="play">Play</button>
-      <label>Interval
-        <input id="interval" type="range" min="16" max="1000" value="200">
-        <span id="interval-label">200 ms</span>
-      </label>
+    <div class="workspace">
+      <header class="topbar">
+        <div class="page-head">
+          <h1 id="page-title">Dashboard</h1>
+          <div class="calendar" title="Each tick of the simulation is one day; a month is 30 days and a year 12 months">
+            <span id="cal-date" class="cal-date">Year 1 · Month 1 · Day 1</span>
+            <span class="cal-total">day <span id="tick" class="mono">0</span></span>
+            <span id="regime-badge" class="regime-badge neutral" title="Live macroeconomic regime from inflation and unemployment">Early cycle</span>
+          </div>
+        </div>
+        <div class="playback">
+          <div class="segmented">
+            <button id="step" title="Advance one day (→)">Next day</button>
+            <button id="play" class="primary" title="Play / pause (Space)">Play</button>
+            <button id="run100" title="Advance one month at once">+1 month</button>
+          </div>
+          <label class="speed" title="How much time passes on each tick while playing">
+            <span>Pace</span>
+            <select id="steps-per-tick">
+              <option value="1">1 day / tick</option>
+              <option value="7">1 week / tick</option>
+              <option value="30">1 month / tick</option>
+            </select>
+          </label>
+          <label class="speed" title="Time between ticks while playing">
+            <span>Speed</span>
+            <input id="interval" type="range" min="16" max="1000" value="200">
+            <span id="interval-label" class="mono">200 ms</span>
+          </label>
+        </div>
+      </header>
+
+      <main class="pages">
+        <section id="tab-dashboard" class="page" role="tabpanel">
+          <div id="dash-kpis" class="kpi-grid"></div>
+          <div class="dash-grid">
+            <section class="card">
+              <h2 class="card-title">Economy over time</h2>
+              <p class="card-sub">Recorded while you play.</p>
+              <div id="dash-charts" class="dash-charts"></div>
+            </section>
+            <section class="card">
+              <h2 class="card-title">What needs attention</h2>
+              <ul id="dash-alerts" class="alerts"></ul>
+              <h2 class="card-title gap">Biggest price moves this month</h2>
+              <div id="dash-movers" class="movers"></div>
+            </section>
+          </div>
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Model health: does this economy behave like a real one?</h2>
+                <p class="card-sub">Stylized facts measured as a statistics office would, over the last 90 days, against the
+                  ranges real economies show. Green: inside them; amber: unusual but seen; red: outside anything real.
+                  <button type="button" class="why-rule" data-rule="health">How it is measured</button></p>
+              </div>
+              <div id="health-counts" class="health-counts"></div>
+            </div>
+            <div id="dash-health" class="health-grid"></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Where labour goes</h2>
+                <p class="card-sub"><button type="button" class="why-rule" data-rule="job_choice">Job or self-production?</button>
+                  <button type="button" class="why-rule" data-rule="efficiency">When needs cost labour</button></p>
+              </div>
+              <button type="button" class="soft" id="labour-why">Why?</button>
+            </div>
+            <div id="dash-labour"></div>
+          </section>
+          <section class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Shocks &amp; events</h2>
+                <p class="card-sub">Inject a sudden shock to test how the economy responds.</p>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px">
+                <button type="button" class="soft" id="shock-shortage">Resource shortage (-50% · 60d)</button>
+                <button type="button" class="danger" id="shock-disaster">Housing disaster (-20% homes)</button>
+                <button type="button" class="danger" id="shock-epidemic">Epidemic outbreak</button>
+              </div>
+            </div>
+            <details class="epi-form">
+              <summary>Epidemic settings</summary>
+              <div class="bank-fields">
+                <label>Start from <span><select id="epi-preset">
+                  <option value="">your own settings</option>
+                  <option value="covid">COVID-19-like (0.7% of the infected die, ill 14 days)</option>
+                  <option value="flu1918">1918-flu-like (2.5%, ill 10 days)</option>
+                  <option value="plague">Black-Death-like (40%, ill 21 days)</option>
+                </select></span></label>
+                <label>Infected at the start <span><input id="epi-initial" type="number" min="1" step="1" value="3"> agents</span></label>
+                <label>Contagion <span><input id="epi-contagion" type="number" min="0" max="100" step="0.5" value="5"> % a day per agent within reach</span></label>
+                <label>Reach <span><input id="epi-radius" type="number" min="1" step="10" value="120"> px</span></label>
+                <label>Fatality <span><input id="epi-fatality" type="number" min="0" max="100" step="0.1" value="0.7"> % of the infected</span></label>
+                <label>Illness lasts <span><input id="epi-duration" type="number" min="1" step="1" value="14"> days</span></label>
+                <label>Health worsens <span><input id="epi-health" type="number" min="0" max="100" step="0.5" value="3"> points a day while ill</span></label>
+                <label>Frailty <span><input id="epi-frailty" type="number" min="0" max="10" step="0.1" value="1"> (how much more the unwell die; health care lowers it)</span></label>
+              </div>
+            </details>
+            <div id="dash-shocks" class="card-sub" style="margin-top:10px"></div>
+          </section>
+          <section class="card">
+            <h2 class="card-title">Latest events</h2>
+            <ol id="dash-events" class="events short"></ol>
+          </section>
+        </section>
+
+        <section id="tab-overview" class="page" role="tabpanel" hidden>
+          <div class="world-grid">
+      <section class="card map-card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">World</h2>
+            <p class="card-sub">Click a dot to select an agent. Dashed lines show who is heading where.</p>
+          </div>
+          <div class="map-tools">
+            <label class="switch"><input id="show-range" type="checkbox" checked><span></span> Movement range</label>
+            <div class="restart">
+              <label>Agents <input id="agent-count" type="number" min="1" max="5000" value="3"></label>
+              <label>Seed <input id="seed" type="number" placeholder="random"></label>
+              <button id="reset" class="ghost" title="Start over with the same rules">Restart</button>
+            </div>
+          </div>
+        </div>
+        <div class="world-wrap">
+          <canvas id="world" width="1024" height="1024"></canvas>
+        </div>
+      </section>
+
+            <section class="card side-panel">
+
+        <h3 class="section-title">Events</h3>
+        <ol id="events" class="events" reversed></ol>
+
+        <h3 class="section-title">Agents <span id="agent-shown" class="count"></span></h3>
+        <div class="agent-tools">
+          <input id="agent-search" type="search" placeholder="Search by name…" aria-label="Search agents by name">
+          <select id="agent-filter" aria-label="Filter agents">
+            <option value="all">All agents</option>
+            <option value="needy">Needs something</option>
+            <option value="seeking">Seeking a seller</option>
+            <option value="searching">Searching (no seller)</option>
+            <option value="stockpiling">Stockpiling</option>
+            <option value="restocking">Restocking</option>
+            <option value="sourcing">Buying industry inputs</option>
+            <option value="building">Building new assets</option>
+            <option value="hiring">Hiring labour</option>
+            <option value="selling">Selling surplus</option>
+            <option value="meeting">Meeting a seeker</option>
+            <option value="leaving">Leaving a trade</option>
+            <option value="sleeping">Sleeping</option>
+            <option value="wandering">Wandering</option>
+            <option value="depressed">Depressed</option>
+          </select>
+          <select id="agent-sort" aria-label="Sort agents">
+            <option value="id">Sort: ID</option>
+            <option value="name">Sort: name</option>
+            <option value="money">Sort: money</option>
+            <option value="food">Sort: food</option>
+            <option value="water">Sort: water</option>
+            <option value="games">Sort: games</option>
+            <option value="labor">Sort: labour sold</option>
+            <option value="urgency">Sort: most urgent need</option>
+            <option value="hunger">Sort: hunger</option>
+            <option value="thirst">Sort: thirst</option>
+            <option value="sleep">Sort: sleep</option>
+            <option value="boredom">Sort: boredom</option>
+            <option value="movement">Sort: movement</option>
+            <option value="reserve">Sort: stockpile reserve</option>
+            <option value="assets">Sort: assets owned</option>
+          </select>
+          <button id="agent-sort-dir" type="button" class="ghost" title="Toggle ascending / descending">↓ desc</button>
+        </div>
+        <div id="agents" class="agent-list"></div>
+            </section>
+          </div>
+        </section>
+
+      <section id="tab-products" class="page" role="tabpanel" hidden>
+        <p class="hint">Every product in this game: its price, who makes it, how much is made and used, and its market.
+          Click a column name to sort by it (again to reverse); tap a row for details. Flows are averages per day
+          over the last 20 days.</p>
+        <div class="product-tools">
+          <input id="product-search" type="search" placeholder="Search products">
+          <label class="sticky-prices">Prices
+            <select id="price-stickiness" title="How fast posted prices follow the market (menu costs)">
+              <option value="0">perfectly flexible</option>
+              <option value="0.5">a little sticky (close half the gap a day)</option>
+              <option value="0.8">sticky (close 20% a day)</option>
+              <option value="0.95">very sticky (close 5% a day)</option>
+            </select></label>
+        </div>
+        <details class="card fold settings">
+          <summary>Pricing: base price, inventory, cash flow and inflation expectations</summary>
+          <p class="hint"><button type="button" class="why-rule" data-rule="cost_of_capital">Why prices include capital</button>
+            <button type="button" class="why-rule" data-rule="markup">Why markups follow market power</button>
+            <button type="button" class="why-rule" data-rule="shutdown">Why no sales below cost</button>
+            <button type="button" class="why-rule" data-rule="expectations">Why expectations matter</button>
+            <button type="button" class="why-rule" data-rule="cpi">How inflation is measured</button></p>
+          <form id="pricing-form" class="panel" novalidate>
+            <p class="field-help">Base price = (inputs + labour + the cost of capital: the plant's wear and the return its owners
+              require) × (1 + margin, after profit tax) ÷ (1 − production tax). The final price adds the markup market power
+              allows (fewer producers, higher markup) and inventory (unsold stock vs a target number of days of sales), and
+              never falls below the variable cost (inputs + labour).</p>
+            <div class="bank-fields gov-fields">
+              <label>Margin over cost <span><input data-pricing="cost_floor_margin" data-scale="100" type="number" min="0" step="1"> %</span></label>
+              <label>Inventory target <span><input data-pricing="stock_target_days" type="number" min="1" step="5"> days of sales</span></label>
+              <label>Prices move with inventory by up to <span><input data-pricing="stock_adjust_speed" data-scale="100" type="number" min="0" max="100" step="1"> % a day</span></label>
+              <label>Cash flow: sellers short of cash for <span><input data-pricing="distress_days" type="number" min="0" step="1"> days of wages and loans</span></label>
+              <label>… sell at up to <span><input data-pricing="distress_max" data-scale="100" type="number" min="0" max="100" step="5"> % off</span></label>
+              <label>Expected inflation closes half its gap in <span><input data-pricing="expectations_half_life_days" type="number" min="1" max="3600" step="30"> days</span></label>
+              <label>Central bank credibility <span><input data-pricing="expectations_credibility" data-scale="100" type="number" min="0" max="100" step="5"> % anchored to the target</span></label>
+              <label>Wages pass on <span><input data-pricing="wage_indexation" data-scale="100" type="number" min="0" max="200" step="5"> % of expected inflation</span></label>
+              <label>Central bank keeps <span><input data-pricing="taylor_smoothing" data-scale="100" type="number" min="0" max="99" step="1"> % of last month's rate (moves gradually)</span></label>
+              <label>Highest policy rate <span><input data-pricing="taylor_max_rate" data-scale="100" type="number" min="0" max="200" step="1"> % a year</span></label>
+            </div>
+            <div class="form-actions"><span class="spacer"></span><button type="submit" class="primary">Apply</button></div>
+            <p id="pricing-status" class="status" hidden></p>
+          </form>
+        </details>
+        <details class="card fold settings">
+          <summary>Clearance sales: discounts on goods about to expire</summary>
+          <div class="panel">
+            <label class="bank-toggle"><input id="clear-on" type="checkbox"> Sellers discount goods close to expiry (even below cost)</label>
+            <p class="field-help">Each step: from this many days before a unit expires, it sells at this discount. The deepest
+              step that applies wins. Example of a gradual schedule: 5% off at 30 days, 10% at 20, 20% at 15 … 80% at 1.</p>
+            <div id="clear-steps" class="clear-steps"></div>
+            <div class="form-actions">
+              <button type="button" id="clear-add" class="ghost">+ Add step</button>
+              <span class="spacer"></span>
+              <button type="button" id="clear-apply" class="primary">Apply</button>
+            </div>
+            <p id="clear-status" class="status" hidden></p>
+          </div>
+        </details>
+        <div id="product-summary" class="stat-grid"></div>
+        <div class="table-wrap"><table id="product-table" class="product-table"></table></div>
+        <details class="card fold">
+          <summary>Industry notes: market detail for every industry, by layer</summary>
+        <div id="market" class="market"></div>
+        </details>
+      </section>
+
+      <section id="tab-banks" class="page" role="tabpanel" hidden>
+                <p class="hint">Banks are an industry: a bank needs a banking plant (built from machinery and construction,
+          run with labour and electricity) and its founder's own minimum capital. Its banking services are used up
+          by every loan. Switch banking off and banks stop lending, pay depositors back and close.</p>
+        <div id="bank-stats" class="stat-grid wide-stats"></div>
+        <details class="card fold settings">
+          <summary>Bank settings: rates, cash buffer, minimum capital, credit limit</summary>
+        <form id="bank-form" class="panel" novalidate>
+          <label class="bank-toggle"><input id="bank-enabled" type="checkbox"> Banking on</label>
+          <label class="bank-toggle"><input id="bank-compete" type="checkbox"> Banks compete on deposit rates</label>
+          <div class="bank-fields">
+            <label>Base deposit rate <span><input id="bank-deposit" type="number" min="0" step="0.1"> % a year</span></label>
+            <label>Loan spread <span><input id="bank-spread" type="number" min="0" step="0.1"> % a year</span></label>
+            <label>Vault cash kept <span><input id="bank-reserve" type="number" min="0" max="100" step="1"> % of deposits</span></label>
+            <label>Minimum capital <span>$ <input id="bank-min-capital" type="number" min="0" step="500"></span></label>
+            <label>Lend each agent up to <span><input id="bank-income-share" type="number" min="0" max="10000" step="5"> % of a month's income</span></label>
+            <label>Mortgages over <span><input id="mort-years" type="number" min="0" max="100" step="1"> years (0 = no mortgages)</span></label>
+            <label>Installments at most <span><input id="mort-dti" type="number" min="0" max="100" step="1"> % of the borrower's income</span></label>
+            <label>Lend at most <span><input id="mort-ltv" type="number" min="0" max="100" step="5"> % of the house price (the rest is the deposit)</span></label>
+            <label>Mortgage rate = loan rate + <span><input id="mort-premium" type="number" min="0" step="0.25"> % a year (risk premium)</span></label>
+            <label>Foreclose after <span><input id="mort-default" type="number" min="1" step="10"> days of missed payments</span></label>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="bank-revert" class="ghost">Revert</button>
+            <span class="spacer"></span>
+            <button type="submit" class="primary">Apply</button>
+          </div>
+          <p id="bank-status" class="status" hidden></p>
+        </form>
+        </details>
+        <div id="bank-list" class="bank-list"></div>
+      </section>
+
+      <section id="tab-housing" class="page" role="tabpanel" hidden>
+        <p class="hint">Houses are whole assets: each houses one agent. Owners live in one and may rent out the rest;
+          homebuilders add new houses; agents without a house are homeless and their health suffers.</p>
+        <p id="housing-off" class="empty-list" hidden>The housing market is off in this game (New game &amp; rules → modules).</p>
+        <div id="housing-stats" class="stat-grid wide-stats"></div>
+        <p class="hint"><button type="button" class="soft" id="mortgage-why">Why so few mortgages?</button></p>
+        <details class="card fold settings">
+          <summary>Housing rules: minimum price, rent, evictions</summary>
+          <form id="housing-form" class="panel" novalidate>
+            <div class="bank-fields gov-fields">
+              <label>Minimum house price <span><input id="house-min" type="number" min="0" step="5"> × the price of food</span></label>
+              <label>Rent <span><input id="house-yield" type="number" min="0" step="0.5"> % of the house price a year</span></label>
+              <label>Evict after <span><input id="house-evict" type="number" min="1" step="1"> days of unpaid rent</span></label>
+            </div>
+            <div class="form-actions">
+              <span class="spacer"></span>
+              <button type="submit" class="primary">Apply</button>
+            </div>
+            <p id="housing-status" class="status" hidden></p>
+          </form>
+        </details>
+        <div class="card policies-card">
+          <div class="card-title">Biggest landlords</div>
+          <div id="housing-landlords" class="policy-budget"></div>
+        </div>
+      </section>
+
+      <section id="tab-government" class="page" role="tabpanel" hidden>
+        <p class="hint">Monthly fiscal overview (30-day projected budget), citizen approval rating, taxes, public spending, and central bank policy.</p>
+        <div class="gov-overview-grid">
+          <div class="card approval-card" id="gov-approval-card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Government approval</div>
+                <p class="card-sub">Driven by citizen wellbeing, jobs, inflation, and tax burden.</p>
+              </div>
+              <div id="gov-approval-pct" class="approval-pct mono">50%</div>
+            </div>
+            <div id="gov-approval-bars" class="approval-bars"></div>
+          </div>
+          <div class="card budget-summary-card">
+            <div class="card-title">Monthly budget (30-day projection)</div>
+            <p class="card-sub">Projected inflows vs. outflows based on the last 30 days.</p>
+            <div id="gov-monthly-summary" class="policy-budget"></div>
+          </div>
+        </div>
+        <div class="gov-flow-grid">
+          <div class="card gov-flow-card">
+            <div class="card-title">Where money comes from · 30d</div>
+            <p class="card-sub">Drag any tax slider to adjust rates live (applies from tomorrow).</p>
+            <div id="gov-tax-sliders" class="tax-sliders"></div>
+          </div>
+          <div class="card gov-flow-card">
+            <div class="card-title">Where money goes · 30d</div>
+            <p class="card-sub">Monthly spending breakdown across programs, benefits, and debt service.</p>
+            <div id="gov-outflows" class="outflow-bars"></div>
+          </div>
+        </div>
+        <div id="gov-stats" class="stat-grid wide-stats"></div>
+        <div class="card policies-card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Public spending</div>
+              <p class="card-sub">Decide where the treasury's money goes, to whom and how it is shared. Policies are paid
+                in order from the treasury: the first is funded first. Budget 0 = as much as needed.</p>
+            </div>
+            <button type="button" id="policy-add" class="primary">+ Add policy</button>
+          </div>
+          <div id="policy-budget" class="policy-budget"></div>
+          <div id="policy-list" class="policy-list"></div>
+          <p id="policy-status" class="status" hidden></p>
+        </div>
+        <details class="card fold settings">
+          <summary>Policy settings: taxes, spending, interest rate, central bank rules</summary>
+        <form id="gov-form" class="panel" novalidate>
+          <label class="bank-toggle"><input id="gov-enabled" type="checkbox"> Government and central bank on</label>
+          <div class="field">
+            <div class="field-head">
+              <label for="gov-rate">Minimum interest rate</label>
+              <span class="field-value mono" id="gov-rate-label">0.00%</span>
+            </div>
+            <input id="gov-rate-range" type="range" min="0" max="30" step="0.25" value="0" aria-label="Minimum interest rate">
+            <div class="field-row">
+              <input id="gov-rate" type="number" min="0" step="0.25" value="0"> <span class="unit">% a year</span>
+            </div>
+            <p class="field-help">No asset is valued below this return. Higher rates make assets cheaper
+              (price = output × good price ÷ rate).</p>
+          </div>
+          <div class="field">
+            <div class="field-head">
+              <label for="gov-buy">Labour bought each day</label>
+              <span class="field-value mono" id="gov-buy-label">0</span>
+            </div>
+            <input id="gov-buy-range" type="range" min="0" max="20" step="0.5" value="0" aria-label="Labour bought each day">
+            <div class="field-row">
+              <input id="gov-buy" type="number" min="0" step="0.5" value="0"> <span class="unit">units /day</span>
+            </div>
+            <p class="field-help">Public works: bought at workers' asking wages from agents with labour to spare, paid from the
+              treasury's cash (bonds by your funding strategy; new money only if the central bank finances the treasury).</p>
+          </div>
+          <div class="field">
+            <div class="field-head">
+              <label for="gov-basel">Capital ratio for banks (Basel)</label>
+            </div>
+            <div class="field-row">
+              <input id="gov-basel" type="number" min="0" max="100" step="0.5"> <span class="unit">% of loans</span>
+            </div>
+            <p class="field-help">Central bank rule: a bank's equity (its owners' money) must be at least this share of its
+              loans, which are lent from third parties' deposits. At 12%, $1 of equity backs at most $8.33 of loans.</p>
+          </div>
+          <h4 class="gov-sub">Labour law <button type="button" class="why-rule" data-rule="phillips">Why wages move</button></h4>
+          <div class="bank-fields gov-fields">
+            <label>Minimum wage <span>$ <input data-policy="min_wage" type="number" min="0" step="5"> per day's work (0 = none)</span></label>
+            <label>Wages are paid <span><select data-policy="pay_period" data-choice="1"><option value="daily">every day</option>
+              <option value="weekly">every week</option><option value="monthly">every month</option></select> (salary tax withheld on payday)</span></label>
+            <label>Minimum contract <span><input data-policy="min_contract_days" type="number" min="0" max="3600" step="30"> days (0 = gig economy, 360 = annual)</span></label>
+            <label>Early-termination severance <span><input data-policy="severance_rate" data-scale="100" type="number" min="0" max="200" step="5"> % of remaining contracted wages</span></label>
+          </div>
+          <h4 class="gov-sub">Funding strategy: where the money comes from <button type="button" class="why-rule" data-rule="funding">Why it matters</button></h4>
+          <p class="field-help">Every expense is paid from cash the treasury already holds. Money raised and not spent stays in the
+            treasury for later.</p>
+          <div class="bank-fields gov-fields">
+            <label>Production tax <span><input data-policy="tax_production" data-scale="100" type="number" min="0" max="100" step="1"> % of every sale</span></label>
+            <label>Salary tax <span><input data-policy="tax_wage" data-scale="100" type="number" min="0" max="100" step="1"> % of wages</span></label>
+            <label>Profit tax <span><input data-policy="tax_profit" data-scale="100" type="number" min="0" max="100" step="1"> % of profits</span></label>
+            <label class="check">Issue government bonds <input data-policy="bonds_enabled" type="checkbox"></label>
+            <label>… issue them <span><select data-policy="bond_issue_mode" data-choice="1">
+              <option value="cover_spending">only when an expense lacks cash</option>
+              <option value="cash_buffer">also to keep a cash buffer</option>
+              <option value="fixed">also a fixed amount every month</option></select>
+              <button type="button" class="why-rule" data-rule="bond_issue">?</button></span></label>
+            <label>… fixed amount <span>$ <input data-policy="bond_issue_month" type="number" min="0" step="1000"> a month</span></label>
+            <label class="check">Savers may buy the bonds (not only banks) <input data-policy="savings_to_bonds" type="checkbox"></label>
+            <label>Debt limit <span><input data-policy="debt_limit" data-scale="100" type="number" min="0" max="1000" step="5"> % of a year's GDP</span></label>
+            <label>Bond rate = central bank rate + <span><input data-policy="bond_spread" data-scale="100" data-yearly="1" type="number" min="0" step="0.1"> % a year</span></label>
+            <label>Risk premium at the debt limit <span><input data-policy="bond_risk_max" data-scale="100" type="number" min="0" step="1"> % a year (× (debt ÷ limit)²)</span></label>
+            <label>Bonds repaid after <span><input data-policy="bond_days" type="number" min="1" max="3600" step="30"> days</span></label>
+            <label class="check danger-check">Central bank finances the treasury with new money (monetisation)
+              <button type="button" class="why-rule" data-rule="money_financing">?</button> <input data-policy="money_financing" type="checkbox"></label>
+          </div>
+          <h4 class="gov-sub">Spending strategy: where the money goes <button type="button" class="why-rule" data-rule="spending">Why it matters</button></h4>
+          <p class="field-help">Paid in this order, each only with cash on hand: interest on the debt, public works (labour bought each
+            day, above), the unemployment benefit, your spending policies (cards above), then what you do with cash left over.</p>
+          <div class="bank-fields gov-fields">
+            <label>Unemployment benefit <span><input data-policy="benefit_rate" data-scale="100" type="number" min="0" max="1000" step="5"> % of the wage</span></label>
+            <label>Cash reserve kept before anything counts as left over <span><input data-policy="surplus_reserve_days" type="number" min="0" max="3600" step="5"> days of committed spending</span></label>
+            <label>Cash left over: repay debt early <span><input data-policy="surplus_repay_debt" data-scale="100" type="number" min="0" max="100" step="5"> % of treasury cash a day</span></label>
+            <label>… then hire idle labour (public works) <span><input data-policy="surplus_public_works" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left</span></label>
+            <label>Public works produce <span><select data-policy="public_works_output" data-choice="1">
+              <option value="services">public services for those most in need (water, health, …)</option>
+              <option value="infrastructure">infrastructure that raises every industry's productivity</option>
+              <option value="nothing">nothing: jobs only (“digging holes”)</option></select>
+              <button type="button" class="why-rule" data-rule="public_works">?</button></span></label>
+            <label>Wage subsidy <span><input data-policy="wage_subsidy" data-scale="100" type="number" min="0" max="90" step="5"> % of the wages firms pay
+              <button type="button" class="why-rule" data-rule="levers">?</button></span></label>
+            <label>Investment tax credit <span><input data-policy="investment_credit" data-scale="100" type="number" min="0" max="90" step="5"> % of what new plant costs</span></label>
+            <label>Minimum income guarantee <span><input data-policy="income_floor_days" type="number" min="0" max="360" step="5"> days of living costs (0 = off)</span></label>
+            <label>… then pay out equally to everyone <span><input data-policy="surplus_transfers" data-scale="100" type="number" min="0" max="100" step="5"> % of what's left (the rest is kept)</span></label>
+          </div>
+          <h4 class="gov-sub">Central bank <button type="button" class="why-rule" data-rule="taylor">Why the Taylor rule</button>
+            <button type="button" class="why-rule" data-rule="transmission">How rates reach the economy</button></h4>
+          <div class="bank-fields gov-fields">
+            <label class="check">Set the interest rate automatically (Taylor rule, monthly; off: the rate above) <input data-policy="taylor_enabled" type="checkbox"></label>
+            <label>… inflation target <span><input data-policy="inflation_target" data-scale="100" type="number" step="0.5"> % a year</span></label>
+            <label>… neutral real rate <span><input data-policy="neutral_rate" data-scale="100" type="number" step="0.5"> % a year</span></label>
+            <label>… normal unemployment <span><input data-policy="taylor_unemployment" data-scale="100" type="number" min="0" max="100" step="1"> %</span></label>
+            <label>… reads inflation <span><select data-policy="taylor_inflation_measure" data-choice="1">
+              <option value="core">core: 12-month trimmed mean (steadier)</option>
+              <option value="headline">headline: the whole consumer price index</option></select></span></label>
+            <label>… reads unemployment <span><select data-policy="taylor_unemployment_measure" data-choice="1">
+              <option value="people">people out of work (ILO rate)</option>
+              <option value="labour">labour offered that nobody hired</option></select></span></label>
+            <p id="taylor-calc" class="field-help full"></p>
+            <label>Reserve requirement <span><input data-policy="reserve_requirement" data-scale="100" type="number" min="0" max="100" step="1"> % of deposits</span></label>
+            <label>Interest on reserves <span><input data-policy="reserve_rate" data-scale="100" data-yearly="1" type="number" min="0" step="0.1"> % a year</span></label>
+            <label class="check">Lender of last resort (lends to solvent banks short of cash) <input data-policy="lender_of_last_resort" type="checkbox"></label>
+            <label>… at the policy rate + <span><input data-policy="llr_penalty" data-scale="100" data-yearly="1" type="number" min="0" step="0.1"> % a year</span></label>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="gov-revert" class="ghost">Revert</button>
+            <span class="spacer"></span>
+            <button type="submit" class="primary">Apply policy</button>
+          </div>
+          <p id="gov-status" class="status" hidden></p>
+        </form>
+        </details>
+
+      </section>
+
+      <section id="tab-lab" class="page" role="tabpanel" hidden>
+        <section class="card">
+          <h2 class="card-title">What does each module do?</h2>
+          <p class="card-sub">The lab runs the rules of the current game on several seeds: once as they are (the baseline), and
+            once with each module switched off (or, for modules that are off, on). Every run starts from a settled economy, then
+            plays the days you choose. Each cell is the change against the baseline: the average over the seeds, with the lowest
+            and highest in brackets. Modules that need the one switched off go off with it, and the table says so.
+            <button type="button" class="why-rule" data-rule="lab">How to read it</button></p>
+          <div class="lab-controls">
+            <label>Days of play <input id="lab-days" type="number" min="30" max="720" step="30" value="90"></label>
+            <label>Seeds <input id="lab-seeds" type="number" min="1" max="10" step="1" value="3"></label>
+            <label>Agents <input id="lab-agents" type="number" min="20" max="500" step="20" value="100"></label>
+            <label class="lab-pick">Compare <select id="lab-pick"><option value="">every module</option></select></label>
+            <button type="button" id="lab-run" class="primary">Run the lab</button>
+          </div>
+          <p id="lab-estimate" class="field-help"></p>
+          <div id="lab-progress" class="lab-progress" hidden><i></i><span></span></div>
+          <p id="lab-status" class="status" hidden></p>
+          <div class="table-wrap"><table id="lab-table" class="lab-table"></table></div>
+        </section>
+      </section>
+
+      <section id="tab-manage" class="page" role="tabpanel" hidden>
+        <details class="card fold settings">
+          <summary>Personality of a group of agents</summary>
+          <div class="panel">
+            <div class="bank-fields gov-fields">
+              <label>Who <span><select id="group-who">
+                <option value="all">Everyone</option><option value="owners">Owners (any assets)</option>
+                <option value="workers">Workers (no assets)</option><option value="richest">Richest 10%</option>
+                <option value="poorest">Poorest 10%</option></select></span></label>
+              <label>Trait <span><select id="group-trait">
+                <option value="lavishness">Frugal (0) – lavish (1)</option><option value="risk_appetite">Risk appetite</option>
+                <option value="payout_ratio">Pays out as dividends</option></select></span></label>
+              <label>Value <span><input id="group-value" type="number" min="0" max="1" step="0.05" value="0.5"> (0 – 1)</span></label>
+            </div>
+            <div class="form-actions"><span class="spacer"></span><button type="button" id="group-apply" class="primary">Apply to the group</button></div>
+            <p id="group-status" class="status" hidden></p>
+          </div>
+        </details>
+        <div class="picker">
+          <button id="new-agent" class="chip">+ New agent</button>
+          <span id="agent-chips"></span>
+        </div>
+        <p class="hint">Pick an agent (or click its dot) to edit it. Fields you haven't touched keep updating live;
+          only the fields you change are saved.</p>
+        <form id="agent-form" class="panel" novalidate>
+          <h3 id="form-title">New agent</h3>
+          <div id="form-fields"></div>
+          <div class="balance"></div>
+          <div class="form-actions">
+            <button type="button" id="form-remove" class="danger">Remove</button>
+            <span class="spacer"></span>
+            <button type="button" id="form-revert" class="ghost">Revert</button>
+            <button type="submit" id="form-submit" class="primary">Create agent</button>
+          </div>
+          <p id="form-status" class="status" hidden></p>
+        </form>
+      </section>
+
+      <section id="tab-report" class="page" role="tabpanel" hidden>
+  <div id="report-view" class="report">
+    <div class="report-head">
+      <div>
+        <h1>Report</h1>
+        <p class="hint" id="report-range"></p>
+      </div>
+      <div class="segmented" id="report-window" aria-label="Window">
+        <button data-window="30">Last month</button>
+        <button data-window="90" class="active">Quarter</button>
+        <button data-window="360">Year</button>
+        <button data-window="0">All</button>
+      </div>
     </div>
-    <div class="group">
-      <label>Agents <input id="agent-count" type="number" min="1" max="500" value="3"></label>
-      <label>Seed <input id="seed" type="number" placeholder="random"></label>
-      <button id="reset">Reset</button>
+
+    <details class="card wealth-note">
+      <summary>What "wealth" and these measures mean</summary>
+      <div class="wealth-note-body">
+        <p><b>Wealth</b> of an agent = its <b>money</b> + the <b>goods</b> it holds valued at today's prices + its
+          <b>asset shares</b> valued at today's asset prices. Asset prices come from profit (output value minus wages,
+          divided by the return), so assets that don't cover their wages are worth 0 even though they still produce.
+          Wealth is a snapshot at current prices: it changes when prices move, not only when things change hands.</p>
+        <p><b>Why inequality moves slowly:</b> everyone starts with the same money, and money is most of wealth, so the
+          wealth Gini starts near 0 and only drifts as trades, wages and asset sales move money around. A few hundred
+          days of small trades barely move it. Starting with less money (or uneven money), or less stock, makes
+          differences show up faster.</p>
+        <p><b>Gini</b>: 0 = everyone holds the same, 1 = one agent holds everything. <b>Income</b> and
+          <b>consumption</b> inequality use each agent's smoothed per-day income/consumption. <b>Asset
+          ownership</b> uses shares owned. Each figure below shows its change since the start of the window.</p>
+        <p><b>Employment rate</b> = agents who worked today (on their own assets or hired).
+          <b>Participation</b> = agents offering labour. <b>Unemployment</b> = labour offered that nobody hired.
+          <b>Unfilled jobs</b> = jobs on assets employers wanted but could not fill. <b>Labour share of output</b> =
+          wages paid ÷ value of goods produced (owners working their own assets aren't paid a wage).</p>
+      </div>
+    </details>
+
+    <div id="report-kpis"></div>
+
+    <div class="report-grid">
+      <section class="card report-card">
+        <h2 class="card-title">GDP</h2>
+        <p class="card-sub">Value the economy added over the last year (goods made − goods used up as inputs, so nothing
+          is counted twice), at today's prices (nominal) and at the prices of a year ago (real: changes only with quantities).</p>
+        <div id="chart-gdp"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Price indexes</h2>
+        <p class="card-sub">CPI: last year's consumption at today's vs a year ago's prices. Deflator: nominal ÷ real GDP.
+          Above 100 = inflation.</p>
+        <div id="chart-cpi"></div>
+      </section>
+      <section class="card report-card span-2">
+        <h2 class="card-title">Prices</h2>
+        <p class="card-sub">Price of one unit over time (money per unit).</p>
+        <div id="chart-prices"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Price summary</h2>
+        <p class="card-sub">Over the selected window.</p>
+        <div id="table-prices"></div>
+      </section>
+
+      <section class="card report-card span-3">
+        <h2 class="card-title">Production and consumption</h2>
+        <p class="card-sub">Units per day of the goods in each industry layer, <span class="avg-note"></span> (same scale on all of them). "Used" = consumed for needs + used up as industry inputs; "expired" = thrown away past its shelf life.</p>
+        <div class="small-multiples" id="flow-layers"></div>
+        <div class="small-multiples">
+          <div><h3 class="mini-title">Totals in this window</h3><div id="table-flows"></div></div>
+        </div>
+      </section>
+
+      <section class="card report-card span-2">
+        <h2 class="card-title">Employment</h2>
+        <p class="card-sub">Share of agents who worked and who offered labour, share of offered labour nobody hired,
+          and share of jobs left unfilled (<span class="avg-note"></span>).</p>
+        <div id="chart-employment"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Owners, SMEs and workers</h2>
+        <p class="card-sub">Big owners: the fewest agents who together hold 80% of all asset value. SMEs: everyone else with
+          some assets (small firms and savers). Workers hold none. Averages per agent now.</p>
+        <div id="table-groups"></div>
+      </section>
+
+      <section class="card report-card span-2">
+        <h2 class="card-title">Labour</h2>
+        <p class="card-sub">Units per day (<span class="avg-note"></span>): capacity, used on assets (own + hired),
+          hired by the government, and unused (not offered, or offered but not hired).</p>
+        <div id="chart-labor"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Labour summary</h2>
+        <p class="card-sub">Totals in this window.</p>
+        <div id="table-labor"></div>
+      </section>
+
+      <section class="card report-card span-2">
+        <h2 class="card-title">Workers' condition</h2>
+        <p class="card-sub">Averages over all agents: efficiency (share of capacity they can give), wellbeing, and how much
+          they need a job (0 = not at all, 1 = desperately).</p>
+        <div id="chart-workers"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Hardship</h2>
+        <p class="card-sub">Share of agents with a need above the seek threshold, and share who badly need a job
+          (need above 0.5).</p>
+        <div id="chart-hardship"></div>
+        <div id="table-deaths"></div>
+      </section>
+
+      <section class="card report-card span-2">
+        <h2 class="card-title">Inequality of what agents hold</h2>
+        <p class="card-sub">Gini of money, asset shares and wealth: 0 = everyone holds the same, 1 = one agent holds
+          everything.</p>
+        <div id="chart-gini"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Who holds what now</h2>
+        <p class="card-sub">Lorenz curves: share held by the poorest x% of agents. The dashed line is perfect equality.</p>
+        <div id="chart-lorenz"></div>
+      </section>
+
+      <section class="card report-card span-2">
+        <h2 class="card-title">Inequality of income and consumption</h2>
+        <p class="card-sub">Gini of each agent's smoothed income and consumption per day.</p>
+        <div id="chart-gini-flows"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Wealth by fifth</h2>
+        <p class="card-sub">Agents ranked by wealth, split into five equal groups (poorest first).</p>
+        <div id="table-quintiles"></div>
+      </section>
+
+      <section class="card report-card span-2">
+        <h2 class="card-title">Income by source</h2>
+        <p class="card-sub">Money earned per day (<span class="avg-note"></span>) from wages, selling goods, selling
+          asset shares and government hiring.</p>
+        <div id="chart-sources"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Income sources</h2>
+        <p class="card-sub">Totals in this window.</p>
+        <div id="table-sources"></div>
+      </section>
+
+      <section class="card report-card">
+        <h2 class="card-title">Total wealth</h2>
+        <p class="card-sub">Money + goods + assets at current prices.</p>
+        <div id="chart-wealth"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Income</h2>
+        <p class="card-sub">Money all agents earned per day (<span class="avg-note"></span>).</p>
+        <div id="chart-income"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Richest agents</h2>
+        <p class="card-sub">Share of all wealth.</p>
+        <div id="table-top"></div>
+      </section>
+
+      <section class="card report-card span-2">
+        <h2 class="card-title">Trading activity</h2>
+        <p class="card-sub">Deals per day (<span class="avg-note"></span>).</p>
+        <div id="chart-trades"></div>
+      </section>
+      <section class="card report-card">
+        <h2 class="card-title">Population</h2>
+        <p class="card-sub">Agents alive.</p>
+        <div id="chart-population"></div>
+      </section>
     </div>
-    <label class="toggle"><input id="show-range" type="checkbox" checked> Show movement range</label>
+  </div>
+      </section>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="explain-dialog" class="explain">
+    <div class="explain-head"><h2 id="explain-title"></h2><button type="button" class="ghost" id="explain-close">Close</button></div>
+    <p id="explain-summary"></p>
+    <div id="explain-parts" class="cause-list"></div>
+    <ul id="explain-notes" class="explain-notes"></ul>
+  </dialog>
+
+  <section id="setup" class="setup" hidden>
+    <div class="setup-card">
+      <div class="setup-head">
+        <div>
+          <h1>Scenario Studio</h1>
+          <p class="hint">Configure modules, industries, asset distributions, and policies. Every agent can still be edited individually later.</p>
+        </div>
+        <div class="setup-mode" role="group" aria-label="How many settings to show">
+          <button type="button" class="chip" data-setup-mode="essentials" title="The key decisions, each explained">Essentials</button>
+          <button type="button" class="chip" data-setup-mode="all" title="Every rule of the economy">All settings</button>
+        </div>
+        <label class="preset">Preset <select id="setup-preset"></select></label>
+      </div>
+      <form id="setup-form" novalidate>
+        <div class="setup-studio">
+          <nav id="setup-nav" class="setup-nav" aria-label="Rule categories"></nav>
+          <div id="setup-sections" class="setup-grid"></div>
+          <aside class="setup-preview">
+            <h2>Live Economy Brief</h2>
+            <div id="setup-preview"></div>
+          </aside>
+        </div>
+        <p id="setup-status" class="status error" hidden></p>
+        <div class="form-actions sticky">
+          <button type="button" id="setup-factory" class="ghost"><span class="narrow-hide">Factory </span>Defaults</button>
+          <span class="spacer"></span>
+          <button type="button" id="setup-close" class="soft">Back<span class="narrow-hide"> to current game</span></button>
+          <button type="submit" class="primary">Start new game</button>
+        </div>
+      </form>
+    </div>
   </section>
 
-  <main>
-    <div class="world-wrap">
-      <canvas id="world" width="1024" height="1024"></canvas>
-    </div>
-    <aside>
-      <h2>Agents</h2>
-      <div id="agents"></div>
-      <h2>Events</h2>
-      <ol id="events" reversed></ol>
-    </aside>
-  </main>
-
+  <script src="catalog.js"></script>
   <script src="app.js"></script>
+  <script src="setup.js"></script>
+  <script src="report.js"></script>
 </body>
 </html>

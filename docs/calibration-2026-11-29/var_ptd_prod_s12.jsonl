@@ -1,0 +1,8 @@
+{"variant": "ptd_prod", "day": 30, "labour_used": 100.0, "waste_share": 0.013, "in_need_core": 0.0, "unemployment": 0.0, "real_wage": 1.31, "cpi": 100.0, "deaths": 0}
+{"variant": "ptd_prod", "day": 60, "labour_used": 99.4, "waste_share": 0.047, "in_need_core": 0.0, "unemployment": 0.0, "real_wage": 1.08, "cpi": 113.9, "deaths": 0}
+{"variant": "ptd_prod", "day": 90, "labour_used": 98.2, "waste_share": 0.106, "in_need_core": 0.0, "unemployment": 0.31, "real_wage": 0.95, "cpi": 130.6, "deaths": 0}
+{"variant": "ptd_prod", "day": 120, "labour_used": 70.3, "waste_share": 0.151, "in_need_core": 0.12, "unemployment": 0.0, "real_wage": 0.94, "cpi": 139.5, "deaths": 0}
+{"variant": "ptd_prod", "day": 150, "labour_used": 55.9, "waste_share": 0.098, "in_need_core": 0.12, "unemployment": 0.84, "real_wage": 0.97, "cpi": 137.1, "deaths": 0}
+{"variant": "ptd_prod", "day": 180, "labour_used": 43.6, "waste_share": 0.115, "in_need_core": 0.21, "unemployment": 0.52, "real_wage": 1.0, "cpi": 126.0, "deaths": 0}
+{"variant": "ptd_prod", "day": 210, "labour_used": 47.1, "waste_share": 0.125, "in_need_core": 0.155, "unemployment": 0.47, "real_wage": 0.99, "cpi": 130.5, "deaths": 0}
+{"variant": "ptd_prod", "day": 240, "labour_used": 61.7, "waste_share": 0.125, "in_need_core": 0.23, "unemployment": 0.275, "real_wage": 1.04, "cpi": 135.0, "deaths": 0}

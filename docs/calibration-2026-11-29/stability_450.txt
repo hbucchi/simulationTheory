@@ -1,0 +1,50 @@
+[
+ {
+  "seed": 11,
+  "days": 450,
+  "deaths": 0,
+  "wage_change": 1.005,
+  "cpi_range": [
+   100.0,
+   147.4
+  ],
+  "problems": [],
+  "secs": 65
+ },
+ {
+  "seed": 12,
+  "days": 450,
+  "deaths": 0,
+  "wage_change": 1.005,
+  "cpi_range": [
+   90.5,
+   133.2
+  ],
+  "problems": [],
+  "secs": 69
+ },
+ {
+  "seed": 13,
+  "days": 450,
+  "deaths": 0,
+  "wage_change": 1.005,
+  "cpi_range": [
+   94.1,
+   132.1
+  ],
+  "problems": [],
+  "secs": 64
+ },
+ {
+  "seed": 14,
+  "days": 450,
+  "deaths": 0,
+  "wage_change": 1.006,
+  "cpi_range": [
+   100.0,
+   145.1
+  ],
+  "problems": [],
+  "secs": 72
+ }
+]

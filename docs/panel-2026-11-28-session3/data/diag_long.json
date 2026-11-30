@@ -1,0 +1,496 @@
+[
+ {
+  "day": 270,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 149.1,
+  "streak_days": 74,
+  "streak_dir": 1,
+  "wanted": 48.0,
+  "offered": 10.1,
+  "hired": 10.1,
+  "food": 306.7,
+  "water": 175.3,
+  "cpi": 68.6,
+  "money": 78111,
+  "treasury": 518086,
+  "gov_spent_15d": {
+   "benefits": 252242,
+   "transfers": 503378,
+   "policy:Food and water safety net": 503378
+  },
+  "tax_15d": 68896,
+  "median_months_left": 0.1,
+  "participation": 0.93,
+  "real_wage_days": 1.25,
+  "labour_lost": 0.04
+ },
+ {
+  "day": 285,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 153.2,
+  "streak_days": 89,
+  "streak_dir": 1,
+  "wanted": 35.8,
+  "offered": 9.7,
+  "hired": 9.7,
+  "food": 292.8,
+  "water": 180.0,
+  "cpi": 76.4,
+  "money": 98344,
+  "treasury": 476736,
+  "gov_spent_15d": {
+   "transfers": 120473,
+   "policy:Food and water safety net": 120473
+  },
+  "tax_15d": 78854,
+  "median_months_left": 0.14,
+  "participation": 0.93,
+  "real_wage_days": 1.3,
+  "labour_lost": 0.06
+ },
+ {
+  "day": 300,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 160.6,
+  "streak_days": 104,
+  "streak_dir": 1,
+  "wanted": 51.8,
+  "offered": 9.7,
+  "hired": 9.7,
+  "food": 245.4,
+  "water": 176.0,
+  "cpi": 71.6,
+  "money": 107057,
+  "treasury": 442806,
+  "gov_spent_15d": {
+   "transfers": 123227,
+   "policy:Food and water safety net": 123227
+  },
+  "tax_15d": 90045,
+  "median_months_left": 0.13,
+  "participation": 0.93,
+  "real_wage_days": 1.44,
+  "labour_lost": 0.04
+ },
+ {
+  "day": 315,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 169.8,
+  "streak_days": 119,
+  "streak_dir": 1,
+  "wanted": 50.0,
+  "offered": 9.2,
+  "hired": 9.2,
+  "food": 298.0,
+  "water": 206.3,
+  "cpi": 93.3,
+  "money": 138640,
+  "treasury": 378282,
+  "gov_spent_15d": {
+   "transfers": 180585,
+   "policy:Food and water safety net": 180585
+  },
+  "tax_15d": 117271,
+  "median_months_left": 0.14,
+  "participation": 0.9,
+  "real_wage_days": 1.17,
+  "labour_lost": 0.05
+ },
+ {
+  "day": 330,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 189.6,
+  "streak_days": 134,
+  "streak_dir": 1,
+  "wanted": 57.4,
+  "offered": 9.1,
+  "hired": 9.1,
+  "food": 408.6,
+  "water": 224.4,
+  "cpi": 107.9,
+  "money": 158316,
+  "treasury": 319560,
+  "gov_spent_15d": {
+   "transfers": 181744,
+   "policy:Food and water safety net": 181744
+  },
+  "tax_15d": 115652,
+  "median_months_left": 0.11,
+  "participation": 0.85,
+  "real_wage_days": 1.14,
+  "labour_lost": 0.04
+ },
+ {
+  "day": 345,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 213.2,
+  "streak_days": 149,
+  "streak_dir": 1,
+  "wanted": 51.2,
+  "offered": 8.7,
+  "hired": 8.7,
+  "food": 516.0,
+  "water": 256.4,
+  "cpi": 136.4,
+  "money": 232518,
+  "treasury": 206172,
+  "gov_spent_15d": {
+   "transfers": 249391,
+   "policy:Food and water safety net": 249391
+  },
+  "tax_15d": 137215,
+  "median_months_left": 0.15,
+  "participation": 0.86,
+  "real_wage_days": 1.01,
+  "labour_lost": 0.05
+ },
+ {
+  "day": 360,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 260.1,
+  "streak_days": 164,
+  "streak_dir": 1,
+  "wanted": 45.2,
+  "offered": 8.7,
+  "hired": 8.7,
+  "food": 700.8,
+  "water": 310.2,
+  "cpi": 173.1,
+  "money": 272313,
+  "treasury": 71948,
+  "gov_spent_15d": {
+   "transfers": 298349,
+   "policy:Food and water safety net": 298349
+  },
+  "tax_15d": 157059,
+  "median_months_left": 0.13,
+  "participation": 0.82,
+  "real_wage_days": 1.03,
+  "labour_lost": 0.05
+ },
+ {
+  "day": 375,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 319.0,
+  "streak_days": 179,
+  "streak_dir": 1,
+  "wanted": 43.6,
+  "offered": 7.9,
+  "hired": 7.9,
+  "food": 834.6,
+  "water": 374.7,
+  "cpi": 202.7,
+  "money": 290297,
+  "treasury": 12604,
+  "gov_spent_15d": {
+   "transfers": 256328,
+   "policy:Food and water safety net": 256328
+  },
+  "tax_15d": 200498,
+  "median_months_left": 0.08,
+  "participation": 0.76,
+  "real_wage_days": 1.1,
+  "labour_lost": 0.05
+ },
+ {
+  "day": 390,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 392.4,
+  "streak_days": 194,
+  "streak_dir": 1,
+  "wanted": 62.1,
+  "offered": 7.1,
+  "hired": 7.1,
+  "food": 624.9,
+  "water": 464.8,
+  "cpi": 219.7,
+  "money": 280425,
+  "treasury": 24354,
+  "gov_spent_15d": {
+   "transfers": 228109,
+   "policy:Food and water safety net": 228109
+  },
+  "tax_15d": 228096,
+  "median_months_left": 0.06,
+  "participation": 0.72,
+  "real_wage_days": 1.25,
+  "labour_lost": 0.05
+ },
+ {
+  "day": 405,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 487.9,
+  "streak_days": 209,
+  "streak_dir": 1,
+  "wanted": 52.0,
+  "offered": 6.6,
+  "hired": 6.6,
+  "food": 790.1,
+  "water": 518.2,
+  "cpi": 255.3,
+  "money": 282326,
+  "treasury": 10983,
+  "gov_spent_15d": {
+   "transfers": 226835,
+   "policy:Food and water safety net": 226835
+  },
+  "tax_15d": 226809,
+  "median_months_left": 0.05,
+  "participation": 0.67,
+  "real_wage_days": 1.38,
+  "labour_lost": 0.04
+ },
+ {
+  "day": 420,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 597.1,
+  "streak_days": 224,
+  "streak_dir": 1,
+  "wanted": 27.8,
+  "offered": 6.8,
+  "hired": 6.8,
+  "food": 882.1,
+  "water": 536.0,
+  "cpi": 279.5,
+  "money": 254976,
+  "treasury": 16804,
+  "gov_spent_15d": {
+   "transfers": 231377,
+   "policy:Food and water safety net": 231377
+  },
+  "tax_15d": 231324,
+  "median_months_left": 0.04,
+  "participation": 0.69,
+  "real_wage_days": 1.72,
+  "labour_lost": 0.04
+ },
+ {
+  "day": 435,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 738.3,
+  "streak_days": 239,
+  "streak_dir": 1,
+  "wanted": 43.6,
+  "offered": 5.0,
+  "hired": 5.0,
+  "food": 1086.2,
+  "water": 847.4,
+  "cpi": 334.0,
+  "money": 247257,
+  "treasury": 27419,
+  "gov_spent_15d": {
+   "transfers": 267573,
+   "policy:Food and water safety net": 267573
+  },
+  "tax_15d": 267613,
+  "median_months_left": 0.05,
+  "participation": 0.59,
+  "real_wage_days": 1.55,
+  "labour_lost": 0.05
+ },
+ {
+  "day": 450,
+  "alive": 200,
+  "deaths": {
+   "deaths_hunger": 0,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 922.5,
+  "streak_days": 254,
+  "streak_dir": 1,
+  "wanted": 48.1,
+  "offered": 3.8,
+  "hired": 3.8,
+  "food": 1131.6,
+  "water": 893.0,
+  "cpi": 334.0,
+  "money": 300391,
+  "treasury": 13220,
+  "gov_spent_15d": {
+   "transfers": 286430,
+   "policy:Food and water safety net": 286430
+  },
+  "tax_15d": 286446,
+  "median_months_left": 0.03,
+  "participation": 0.54,
+  "real_wage_days": 1.87,
+  "labour_lost": 0.04
+ },
+ {
+  "day": 465,
+  "alive": 172,
+  "deaths": {
+   "deaths_hunger": 28,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 1163.6,
+  "streak_days": 269,
+  "streak_dir": 1,
+  "wanted": 53.7,
+  "offered": 2.7,
+  "hired": 2.7,
+  "food": 742.6,
+  "water": 629.3,
+  "cpi": 279.2,
+  "money": 265700,
+  "treasury": 11918,
+  "gov_spent_15d": {
+   "transfers": 251168,
+   "policy:Food and water safety net": 251168
+  },
+  "tax_15d": 251179,
+  "median_months_left": 0.04,
+  "participation": 0.47,
+  "real_wage_days": 3.16,
+  "labour_lost": 0.05
+ },
+ {
+  "day": 480,
+  "alive": 115,
+  "deaths": {
+   "deaths_hunger": 85,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 1471.1,
+  "streak_days": 284,
+  "streak_dir": 1,
+  "wanted": 43.6,
+  "offered": 1.7,
+  "hired": 1.7,
+  "food": 742.1,
+  "water": 784.3,
+  "cpi": 309.6,
+  "money": 254365,
+  "treasury": 5958,
+  "gov_spent_15d": {
+   "transfers": 208205,
+   "policy:Food and water safety net": 208205
+  },
+  "tax_15d": 208243,
+  "median_months_left": 0.06,
+  "participation": 0.48,
+  "real_wage_days": 3.62,
+  "labour_lost": 0.08
+ },
+ {
+  "day": 495,
+  "alive": 85,
+  "deaths": {
+   "deaths_hunger": 115,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 1871.0,
+  "streak_days": 299,
+  "streak_dir": 1,
+  "wanted": 47.4,
+  "offered": 0.9,
+  "hired": 0.9,
+  "food": 702.2,
+  "water": 708.6,
+  "cpi": 298.1,
+  "money": 222284,
+  "treasury": 9396,
+  "gov_spent_15d": {
+   "transfers": 136798,
+   "policy:Food and water safety net": 136798
+  },
+  "tax_15d": 136856,
+  "median_months_left": 0.08,
+  "participation": 0.48,
+  "real_wage_days": 5.2,
+  "labour_lost": 0.1
+ },
+ {
+  "day": 510,
+  "alive": 68,
+  "deaths": {
+   "deaths_hunger": 132,
+   "deaths_thirst": 0,
+   "deaths_health": 0
+  },
+  "wage": 2386.2,
+  "streak_days": 314,
+  "streak_dir": 1,
+  "wanted": 38.3,
+  "offered": 0.8,
+  "hired": 0.8,
+  "food": 564.9,
+  "water": 552.9,
+  "cpi": 291.7,
+  "money": 188585,
+  "treasury": 7206,
+  "gov_spent_15d": {
+   "transfers": 120681,
+   "policy:Food and water safety net": 120681
+  },
+  "tax_15d": 120642,
+  "median_months_left": 0.11,
+  "participation": 0.57,
+  "real_wage_days": 8.51,
+  "labour_lost": 0.12
+ }
+]

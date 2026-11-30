@@ -1,0 +1,19 @@
+Fiscal: +20,000/month cash to poorest 30% (180,000 over 9 months) vs same economy without
+  day 90: real GDP 6,922,838 -> 7,482,005 (+559,167); nominal 4,494,426 -> 4,363,424; CPI 82.9 -> 76.7; core need 0.235 -> 0.235; built 10.2 -> 10.0
+  day 180: real GDP 12,969,235 -> 14,037,491 (+1,068,256); nominal 5,538,238 -> 5,908,666; CPI 65.3 -> 65.8; core need 0.68 -> 0.685; built 41.3 -> 27.1
+  day 270: real GDP 21,986,211 -> 22,290,171 (+303,960); nominal 8,550,513 -> 10,487,534; CPI 68.6 -> 83.6; core need 0.81 -> 0.72; built 79.4 -> 56.3
+  multiplier on nominal GDP (rolling-year sums at day 270): 10.76; real: 1.69
+
+Monetary: policy rate fixed at 0% vs 15% a year (Taylor off), same economy
+  day 60: CPI 88.9 vs 96.0; real GDP 4,879,852 vs 4,796,179; unemployment 0.53 vs 0.33; built 4.6 vs 4.6; bank loans 8424.94 vs 6727.12
+  day 120: CPI 66.1 vs 67.6; real GDP 8,740,335 vs 8,543,065; unemployment 0.645 vs 0.67; built 22.8 vs 22.1; bank loans 7593.31 vs 9022.89
+  day 180: CPI 65.3 vs 66.8; real GDP 12,969,235 vs 12,337,975; unemployment 0.541 vs 0.179; built 41.3 vs 39.4; bank loans 3934.74 vs 2295.12
+  day 240: CPI 57.8 vs 71.3; real GDP 18,780,698 vs 18,135,118; unemployment 0.0 vs 0.0; built 64.7 vs 68.0; bank loans 4121.45 vs 7251.06
+  day 270: CPI 68.6 vs 84.8; real GDP 21,986,211 vs 21,069,846; unemployment 0.0 vs 0.0; built 79.4 vs 78.5; bank loans 5235.84 vs 4485.27
+
+Stylized facts (average of days 120-270)
+  run          labour share of income | wages/output | consumption/output | gov/output | wealth Gini | income Gini | top10 wealth | core need | ILO unemp (range)
+  default      0.06 | 0.04 | 0.73 | 0.13 | 0.92 | 0.73 | 0.992 | 0.68 | 0.00-0.69
+  bonds_off    0.05 | 0.04 | 0.55 | 0.12 | 0.93 | 0.77 | 0.994 | 0.68 | 0.00-0.65
+  recirculate  0.06 | 0.12 | 0.85 | 0.74 | 0.88 | 0.52 | 0.931 | 0.07 | 0.00-0.00
+  fiscal_plus  0.04 | 0.04 | 0.63 | 0.16 | 0.93 | 0.77 | 0.994 | 0.66 | 0.00-0.61

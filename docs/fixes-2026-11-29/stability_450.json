@@ -1,0 +1,38 @@
+[
+ {
+  "seed": 11,
+  "days": 450,
+  "deaths": 0,
+  "wage_change": 0.977,
+  "cpi_range": [
+   98.6,
+   167.4
+  ],
+  "problems": [],
+  "secs": 57
+ },
+ {
+  "seed": 12,
+  "days": 450,
+  "deaths": 0,
+  "wage_change": 0.976,
+  "cpi_range": [
+   61.5,
+   160.1
+  ],
+  "problems": [],
+  "secs": 50
+ },
+ {
+  "seed": 13,
+  "days": 450,
+  "deaths": 0,
+  "wage_change": 0.977,
+  "cpi_range": [
+   76.1,
+   161.8
+  ],
+  "problems": [],
+  "secs": 54
+ }
+]
