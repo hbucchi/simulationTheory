@@ -54,6 +54,8 @@ SPENDING = ("public_works", "benefits", "subsidies", "reserve_interest", "transf
 POLICY_OPTIONS = {"kinds": KINDS, "audiences": AUDIENCES, "distributions": DISTRIBUTIONS}
 
 # Approval: weights of its parts (they add up to 1), then the lives factor (see update_approval).
+# The cash reserve is sized on a year's average of committed spending (see structural_committed_daily).
+RESERVE_BASE_DAYS = 360
 APPROVAL_WEIGHTS = {"wellbeing": 0.35, "employment": 0.20, "safety": 0.15, "inflation": 0.15, "taxes": 0.15}
 # Deaths per 1,000 people in the last 30 days that halve the lives score (and so take a quarter off approval).
 APPROVAL_DEATHS_HALF = 2.0
@@ -108,7 +110,7 @@ class Government:
         self.revenue_days = []      # taxes collected on each of the last 30 days
         self.rev_by_day = []        # {production, wage, profit} per day (last 30 days)
         self.spend_by_day = []      # {public_works, benefits, ...} per day (last 30 days)
-        self.committed_by_day = []  # committed spending per day (last 30 days; see committed_daily)
+        self.committed_by_day = []  # committed spending per day (last year; see committed_daily)
         self.step_surplus = 0.0     # spent today by the leftover-cash rule
         self.services_by_day = []   # {need: relief} public works delivered each of the last 30 days
         self.step_services = {}     # ... today
@@ -226,7 +228,7 @@ class Government:
         # Committed spending of the day: everything but debt repaid and what the leftover-cash rule spent.
         self.committed_by_day.append(max(0.0, sum(v for k, v in self.step_spent.items() if k != "debt_repaid")
                                          - self.step_surplus))
-        del self.committed_by_day[:-30]
+        del self.committed_by_day[:-RESERVE_BASE_DAYS]
         self.services_by_day.append(self.step_services)
         del self.services_by_day[:-30]
         self.step_services = {}
@@ -235,10 +237,18 @@ class Government:
         self.step_surplus = 0.0
         self.last_spent = 0.0
 
-    def committed_daily(self):
-        """Average daily committed spending over the last 30 days (interest, benefits, planned public
-        works, spending policies; not debt repayments or what the leftover-cash rule spent)."""
-        return sum(self.committed_by_day) / len(self.committed_by_day) if self.committed_by_day else 0.0
+    def committed_daily(self, days=30):
+        """Average daily committed spending over the last ``days`` days (interest, benefits, planned
+        public works, spending policies; not debt repayments or what the leftover-cash rule spent)."""
+        recent = self.committed_by_day[-days:]
+        return sum(recent) / len(recent) if recent else 0.0
+
+    def structural_committed_daily(self):
+        """Committed spending a day averaged over the last year (RESERVE_BASE_DAYS): what the cash reserve
+        is sized on. A buffer is there to be drawn in a slump: sized on the last month, it grew with the
+        unemployment benefit just when unemployment rose, so leftover cash and the public works it pays
+        stopped exactly then, and unemployment swung between 5% and 45% (a pro-cyclical rule)."""
+        return self.committed_daily(RESERVE_BASE_DAYS)
 
     def update_approval(self, world):
         """Government approval (0..1), moving 10% a day toward its target: APPROVAL_WEIGHTS of

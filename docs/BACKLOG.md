@@ -97,6 +97,18 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   them in iteration 3 raised waste). 8 seeds: real wage 1.40 -> 1.59 days of living per day of work,
   green facts 4.75 -> 5.5 on seeds 25-28; unemployment unchanged (~14%, 4-28% across seeds).
 
+- **Iteration 7** (a pro-cyclical fiscal rule). Found: unemployment swung between 5% and 45% within a
+  year on one seed; public jobs went from 70 people to none while 76-93 were unemployed and the treasury
+  held 105k. The leftover-cash rule only spends above a reserve of 30 days of committed spending, sized
+  on the last month: the unemployment benefit raised it exactly when unemployment rose, so public works
+  stopped in every slump (a pro-cyclical rule). Fixed: the reserve is sized on a year's average of
+  committed spending (a buffer is there to be drawn in a slump). Also: owners' income for the
+  consumption function is the cash they take home (wear is a tax deduction, not money handed over).
+  diagnose.py now reports year-average unemployment and its swing (more stable than the last 90 days).
+  8 seeds: unemployment 11.9% -> 11.7%, its swing (sd of monthly rates) 9.1 -> 8.05 pts, CPI monthly
+  volatility 3.7% -> 3.15%, real wage 1.58 -> 1.61. The remaining swing is firms' synchronized
+  on-off production (an inventory cycle with far too much amplitude).
+
 ## Done
 
 | Item | Done in |
