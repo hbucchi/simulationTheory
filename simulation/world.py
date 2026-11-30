@@ -960,8 +960,8 @@ class World:
         stock_min_flow_share of its industry's daily capacity, so stock is also judged against the
         assets that make it). A perishable good's target is at most PERISHABLE_BUFFER of its shelf
         life (shops can't hold a month of what keeps a fortnight). Stock is averaged over about a month
-        (STOCK_SMOOTHING_DAYS). The factor moves toward (stock / target) ^ -stock_elasticity, at most
-        stock_adjust_speed a day."""
+        (STOCK_SMOOTHING_DAYS). The factor closes 1 / STOCK_SMOOTHING_DAYS of its (log) gap to
+        (stock / target) ^ -stock_elasticity each day, at most stock_adjust_speed."""
         rules = self.rules
         if rules.price_mode != "cost":
             return
@@ -988,8 +988,12 @@ class World:
             now = self.stock_factor[g]
             if self.at_cost_floor.get(g) and target < now:
                 continue      # the price is held at its variable cost: the factor doesn't sink further
-            step = rules.stock_adjust_speed
-            self.stock_factor[g] = min(now * (1 + step), max(now * (1 - step), target))
+            # Close a share of the gap each day (about a month to close it), never more than
+            # stock_adjust_speed: moving at full speed toward any target, however close, made prices
+            # change 1% every day, up for a week and down the next, and never rest.
+            cap = math.log(1 + rules.stock_adjust_speed)
+            step = max(-cap, min(cap, math.log(target / now) / STOCK_SMOOTHING_DAYS)) if now > 0 and target > 0 else 0.0
+            self.stock_factor[g] = now * math.exp(step)
 
     def update_distress(self):
         """Cash flow: owners whose cash (and company cash) can't cover distress_days of wages and

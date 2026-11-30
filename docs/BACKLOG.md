@@ -83,6 +83,12 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   days 214-274; the first month reads 94-103, no systematic drop. The remaining month-to-month noise
   (±4-5%) is why a 2% tolerance never settles: still rank 6 (price cycles).
 
+- **Iteration 5** (prices that rest). Found: water (a quarter of the basket) moved exactly 1% a day,
+  up for a week and down the next: the inventory signal moved at its full speed limit toward any
+  target however close (a bang-bang controller), so prices never rested. Fixed: it closes 1/30 of the
+  (log) gap a day, still at most 1%. Monthly CPI volatility (sd of monthly changes, 4 seeds) 5.1% ->
+  3.1%; real CPIs move about 0.3-0.5% a month, so price cycles stay on the backlog (rank 6).
+
 ## Done
 
 | Item | Done in |

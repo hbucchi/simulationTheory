@@ -37,6 +37,8 @@ def run(args):
     values, _ = measure(w, window=min(days, 90))
     out = {"facts": values, "alive": len(w.agents), "deaths": sum(h["deaths"] for h in hist), "settled_at": w.settled_at}
     out["cpi_months"] = [round(h["cpi"], 1) for h in hist[29::30]]
+    path = [100.0] + out["cpi_months"]
+    out["cpi_vol"] = statistics.pstdev([path[i] / path[i - 1] - 1 for i in range(1, len(path))]) if len(path) > 2 else None
     out["wage_growth"] = w.labor.wage / wage0 - 1
     gdp = sum((h["produced"][g] - h["used"][g]) * h["prices"][g] for h in hist for g in economy.GOODS)
     waste = sum(h["expired"].get(g, 0) * h["prices"][g] for h in hist for g in economy.GOODS)
@@ -77,7 +79,7 @@ def main():
         greens.append(g)
         print(f"seed {seed}: settled at day {out['settled_at']}, alive {out['alive']} deaths {out['deaths']} green {g}/12  wage {out['wage_growth']:+.3f}  "
               f"rate {out['policy_rate']:.3f}  waste/GDP {out['waste_gdp']:.3f}  stock {out['stock_factor']}  markup {out['markup']}")
-        print("   cpi by month", out["cpi_months"])
+        print("   cpi by month", out["cpi_months"], f" monthly sd {out['cpi_vol'] * 100:.1f}%" if out["cpi_vol"] is not None else "")
         print("   labour", out["labour"],
               " owners' share of money", out["money_owners_share"])
         print("   " + "  ".join(f"{k}={'-' if f[k] is None else round(f[k], 3)}({grade(f[k], gr, am)[0] if f[k] is not None else '-'})"
