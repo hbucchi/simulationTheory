@@ -813,8 +813,18 @@ class World:
         rules = self.rules
         shares = agent.assets.get(good, 0)
         held = agent.inventory.count(good)
-        if rules.max_output_stock and held >= rules.max_output_stock:
-            return 0.0
+        if rules.max_output_stock:
+            cap = rules.max_output_stock
+            life = rules.shelf_life.get(good, 0) if rules.expiry_enabled else 0
+            if not life or life * PERISHABLE_BUFFER >= rules.stock_target_days:
+                # A good that keeps: the cap never stops a maker short of its share of the stock the
+                # market counts as normal (stock_target_days of its demand, what the price signal
+                # measures stock against). With a fixed 200 units the three water makers could never
+                # hold the 900 units a month of sales needs: water read as short for years and sold
+                # 30-40% above its full cost while their plants stood half idle.
+                cap = max(cap, rules.stock_target_days * self.expected_sales(good, shares))
+            if held >= cap:
+                return 0.0
         if rules.output_buffer_steps:
             # Capital goods are made so slowly that a few steps' output is less than one project
             # needs; their makers keep at least CAPITAL_STOCK units on hand for builders.
