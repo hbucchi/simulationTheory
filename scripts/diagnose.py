@@ -53,6 +53,10 @@ def run(args):
     tot = lambda k: sum(x.get(k, 0) for x in lb)
     used = tot("own_business") + tot("hired_private") + tot("hired_public") + tot("autonomous")
     out["labour"] = {k: round(tot(k) / used, 3) for k in ("own_business", "hired_private", "hired_public", "autonomous")} if used else {}
+    from simulation.catalog import CAPITAL_GOODS, OWN_USE_GOODS
+    ratios = [f[2] / f[0] for g, f in w.market_flows.items()
+              if f[0] > 0 and g not in CAPITAL_GOODS and g not in OWN_USE_GOODS and g != "housing"]
+    out["overcapacity"] = statistics.median(ratios) if ratios else None
     out["stock_factor"] = round(statistics.mean(w.stock_factor[g] for g in w.rules.active_goods), 3)
     out["markup"] = round(statistics.mean(w.price_multiplier[g] for g in w.rules.active_goods), 3)
     year = w.year_steps()
@@ -94,7 +98,9 @@ def main():
           " mean u-swing", round(statistics.mean(o["u_swing"] for _, o in results), 3),
           " mean cpi vol", round(statistics.mean(o["cpi_vol"] or 0 for _, o in results), 4),
           "(month-average", round(statistics.mean(o["cpi_vol_avg"] or 0 for _, o in results), 4), ")",
-          " mean real wage", round(statistics.mean(o["facts"]["real_wage"] or 0 for _, o in results), 3))
+          " mean real wage", round(statistics.mean(o["facts"]["real_wage"] or 0 for _, o in results), 3),
+          " waste", round(statistics.mean(o["waste_gdp"] or 0 for _, o in results), 3),
+          " overcapacity", round(statistics.mean(o["overcapacity"] or 0 for _, o in results), 2))
 
 
 if __name__ == "__main__":

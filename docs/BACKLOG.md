@@ -134,6 +134,23 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   (capacity follows demand), then produce perishables to demand (now viable once overcapacity is gone),
   then calibrate the inventory elasticity to evidence; publish the CPI as a month's average.
 
+- **Steps 1-3 of the CPI plan (2026-11-30)**. (1) Idle plant retired: plant beyond demand at normal
+  utilisation (80%, Fed G.17) wears out idle_scrap_rate a year faster (rule; capital goods, housing and
+  banking excluded). (2) Perishables made to demand (rule perishables_to_demand). (3) Inventory
+  elasticity 1 -> 0.5 (prices move far less than one-for-one with stocks). 8 seeds, 1 year:
+  | | defaults before | step 3 only (new default) | step 1 only | steps 1+2+3 |
+  |---|---|---|---|---|
+  | unemployment (year avg) | 4.3% | 4.2% | 15.2% | 23.3% |
+  | CPI monthly volatility | 4.45% | 3.4% | 5.1% | 3.45% (month-avg 2.95%) |
+  | waste / GDP | 21.8% | ~21% | 16.5% | 10.7% |
+  | capacity / demand (median) | 3.1x | 3.1x | 1.9x | 2.05x |
+  Steps 1 and 2 work as designed (capacity follows demand, far less rot) but the rotting output was
+  paying ~15-20% of GDP in wages, and nothing spends in its place: profit tax makes the treasury run a
+  surplus in the slump (public works can only hire through job search; leftover transfers are 0 by
+  default), and needs-based consumption is satiated. So 1 and 2 ship as switchable rules, off by
+  default. **Next**: what replaces that spending (non-satiated consumption, hours that fall as
+  productivity rises, or a fiscal stance that spends its surplus), then switch 1 and 2 on.
+
 ## Done
 
 | Item | Done in |

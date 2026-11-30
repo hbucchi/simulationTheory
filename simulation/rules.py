@@ -295,6 +295,15 @@ class Rules:
     # Depreciation: every industry's plant wears out by depreciation[g] a year (a year is
     # 12 x month_steps steps), so asset shares shrink unless they are replaced by building.
     depreciation: dict = field(default_factory=lambda: {g: default_depreciation(g) for g in GOODS})
+    # Idle plant is retired: an industry's plant beyond its demand at normal_utilisation (factories run at
+    # about 80% of capacity on average: US Federal Reserve, G.17) wears out idle_scrap_rate a year faster
+    # (unused plant isn't maintained; firms close what they can't use). Capacity then follows demand
+    # down, as building makes it follow demand up. 0 = off (the default for now: with 0.5 a year, plus
+    # perishables made to demand, overcapacity fell from 3x to 2x demand and waste from 22% to 11% of GDP,
+    # but unemployment rose from ~4% to ~23%: the rotting output was paying wages and nothing else spends
+    # in its place yet; docs/BACKLOG.md). Try 0.5 to see it.
+    idle_scrap_rate: float = 0.0
+    normal_utilisation: float = 0.8
     asset_return: dict = field(default_factory=lambda: {g: 0.0001 for g in GOODS})
     # What investors require from a business (to value it, and to build or buy one): the central
     # bank's rate + required_return_premium a year (the equity risk premium, about 4-6% in real
@@ -369,6 +378,11 @@ class Rules:
     # Keynesian paradox-of-thrift spiral). Off: firms stock ahead by capacity, and some perishable
     # output goes to waste (about 10% of GDP).
     produce_to_demand: bool = False
+    # Perishables made to demand: a maker of a perishable good holds at most what its share of the market's
+    # demand clears in half the shelf life, instead of half the shelf life of its full capacity (which rots
+    # where capacity is several times demand). Off by default for now: that rotting output pays wages,
+    # and without it unemployment rose to 15-45% (docs/BACKLOG.md).
+    perishables_to_demand: bool = False
     # Industries whose value added per unit of labour is below the wage stop hiring. Off by
     # default: while prices adjust, a high wage can stop cheap essentials (water) and starve agents.
     profit_check: bool = False
@@ -589,7 +603,11 @@ class Rules:
     stock_target_days: float = 30.0
     stock_min_flow_share: float = 0.05
     stock_adjust_speed: float = 0.01
-    stock_elasticity: float = 1.0
+    # How strongly a good's unsold stock moves its price: price x (stock / normal stock) ^ -elasticity.
+    # Prices respond to inventories far less than one-for-one in the data (markups move modestly with
+    # inventories: Kryvtsov and Midrigan 2013); at 1, twice the normal stock halved a price and the price
+    # index swung 4-5% a month as stocks cycled. 0.5 cut that to about 3.4% with jobs unchanged.
+    stock_elasticity: float = 0.5
     stock_factor_min: float = 0.2
     stock_factor_max: float = 3.0
     price_factor_cap: float = 4.0         # demand x inventory move a price at most this many times
@@ -1226,6 +1244,7 @@ LIMITS = {
     "max_output_stock": (0, 1e9, "int"),
     "output_buffer_steps": (0, 100000, "int"),
     "produce_to_demand": (None, None, "bool"),
+    "perishables_to_demand": (None, None, "bool"),
     "profit_check": (None, None, "bool"),
     "labor_priority": (("value", "even"), None, "choice"),
     "gov_min_rate": (0, 10, "float"),
@@ -1311,6 +1330,8 @@ LIMITS = {
     "wage_indexation": (0, 2, "float"),
     "cpi_warmup_days": (0, 360, "int"),
     "settle_days": (0, 3600, "int"),
+    "idle_scrap_rate": (0, 1, "float"),
+    "normal_utilisation": (0.05, 1, "float"),
     "settle_tolerance": (0.001, 1, "float"),
     "settle_max_days": (0, 3600, "int"),
     "owner_cohort_share": (0.01, 1, "float"),
