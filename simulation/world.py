@@ -315,11 +315,22 @@ class World:
         """Run the economy ``days`` days (rules.settle_days by default) before the players take over,
         then start the price index again (100 tomorrow) and anchor inflation expectations at the
         target. The days run are kept as the economy's history; settled_at is the day play starts."""
-        days = self.rules.settle_days if days is None else days
+        rules = self.rules
+        fixed = days is not None
+        days = rules.settle_days if days is None else days
         if days <= 0:
             return
         for _ in range(days):
             self.step()
+        if not fixed:
+            # Settled means prices have stopped moving, not a date: after settle_days, keep going (up to
+            # settle_max_days) until the price index moved less than settle_tolerance in each of the
+            # last two months. A fixed 150 days handed over economies at the top of their first
+            # overshoot, and prices then fell 5-13% in the players' first month whatever they did.
+            month = rules.month_steps
+            while self.tick < rules.settle_max_days and self.agents and not self._prices_settled(month):
+                self.step()
+        days = self.tick if not fixed else days
         last = self.recorder.history[-1]
         self.recorder.national.rebase(last["prices"])
         # Today is the base day: the index reads 100 and there is no inflation reading yet.
@@ -331,6 +342,18 @@ class World:
         self.settled_at = self.tick
         self.log(f"The economy ran {days} days before you took over: prices have settled, and the price "
                  f"index starts again at 100 today.")
+
+    def _prices_settled(self, month):
+        """True when the price index moved less than rules.settle_tolerance in each of the last two
+        months."""
+        hist = self.recorder.history
+        if len(hist) < 2 * month + 1:
+            return False
+        cpi = [hist[-1 - k * month].get("cpi") for k in range(3)]
+        if any(c is None or c <= 0 for c in cpi):
+            return False
+        tol = self.rules.settle_tolerance
+        return abs(cpi[0] / cpi[1] - 1) < tol and abs(cpi[1] / cpi[2] - 1) < tol
 
     def spawn_random_agents(self, count=None):
         """Create the starting agents. Tiered inventory/money is shared out between them

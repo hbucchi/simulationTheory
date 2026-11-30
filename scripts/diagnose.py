@@ -35,7 +35,7 @@ def run(args):
             break
     hist = list(w.recorder.history)[start:]
     values, _ = measure(w, window=min(days, 90))
-    out = {"facts": values, "alive": len(w.agents), "deaths": sum(h["deaths"] for h in hist)}
+    out = {"facts": values, "alive": len(w.agents), "deaths": sum(h["deaths"] for h in hist), "settled_at": w.settled_at}
     out["cpi_months"] = [round(h["cpi"], 1) for h in hist[29::30]]
     out["wage_growth"] = w.labor.wage / wage0 - 1
     gdp = sum((h["produced"][g] - h["used"][g]) * h["prices"][g] for h in hist for g in economy.GOODS)
@@ -75,7 +75,7 @@ def main():
         f = out["facts"]
         g = sum(1 for k, (lab, unit, gr, am, _) in TARGETS.items() if f.get(k) is not None and grade(f[k], gr, am) == "green")
         greens.append(g)
-        print(f"seed {seed}: alive {out['alive']} deaths {out['deaths']} green {g}/12  wage {out['wage_growth']:+.3f}  "
+        print(f"seed {seed}: settled at day {out['settled_at']}, alive {out['alive']} deaths {out['deaths']} green {g}/12  wage {out['wage_growth']:+.3f}  "
               f"rate {out['policy_rate']:.3f}  waste/GDP {out['waste_gdp']:.3f}  stock {out['stock_factor']}  markup {out['markup']}")
         print("   cpi by month", out["cpi_months"])
         print("   labour", out["labour"],

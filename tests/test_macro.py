@@ -194,7 +194,7 @@ class NationalAccountsTests(unittest.TestCase):
         self.assertEqual(out["cpi_days"], 1)
 
     def test_a_settled_start_runs_the_economy_then_rebases_prices(self):
-        w = World(seed=2, rules=Rules.from_dict({"agents": 10, "settle_days": 40}))
+        w = World(seed=2, rules=Rules.from_dict({"agents": 10, "settle_days": 40, "settle_max_days": 40}))
         w.spawn_random_agents()
         w.settle()
         self.assertEqual((w.tick, w.settled_at), (40, 40))
@@ -205,6 +205,11 @@ class NationalAccountsTests(unittest.TestCase):
         w.step()
         self.assertEqual(w.recorder.history[-1]["cpi_days"], 1)
         self.assertIn("settled_at", w.to_dict())
+        # After settle_days it runs on until prices held steady for two months (at most settle_max_days).
+        longer = World(seed=2, rules=Rules.from_dict({"agents": 10, "settle_days": 40, "settle_max_days": 200}))
+        longer.spawn_random_agents()
+        longer.settle()
+        self.assertTrue(40 <= longer.settled_at <= 200)
         quick = World(seed=2, rules=Rules.from_dict({"agents": 10, "settle_days": 0}))
         quick.spawn_random_agents()
         quick.settle()

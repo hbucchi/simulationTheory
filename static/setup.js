@@ -24,7 +24,7 @@ const per = (names, fn) => names.map(fn);
 const ESSENTIALS = {
   agents: "How many people live in the economy. 100–300 is plenty for a class; more people run slower.",
   seed: "The luck of the draw (who starts where, with what). The same seed and rules give the same game, so teams can compare.",
-  settle_days: "How long the economy runs before you take over, so prices have settled. 150 days is the tested default.",
+  settle_days: "The least the economy runs before you take over; it then runs on until prices hold steady for two months (at most settle_max_days). 150 days is the tested default.",
   industry_layers: "How long the supply chain is: 1 = raw materials only (simple, fast); 6 = everything from grain to software.",
   industry_owners: "How many people own each industry at the start. Fewer owners = more market power and higher markups.",
   money: "Cash each person starts with, and how unequally it is shared. More money means higher prices, not more goods.",
@@ -1487,7 +1487,7 @@ setupUi.form.onsubmit = async (e) => {
     if (fatal.length && !confirm(`Nothing in this game relieves ${fatal.join(" or ")}, so every agent will die. Start anyway?`)) return;
     if (rules.settle_days > 0) {
       setupUi.status.classList.remove("error");
-      setStatusSetup(`Settling the economy: it runs ${rules.settle_days} days before you take over…`);
+      setStatusSetup(`Settling the economy: it runs at least ${rules.settle_days} days, until prices hold steady, before you take over…`);
     }
     const next = await api("/api/reset", { rules, seed }).finally(() => {
       setupUi.status.classList.add("error");
