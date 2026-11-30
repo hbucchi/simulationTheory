@@ -1541,7 +1541,7 @@ async function loadLab() {
 function labEstimate() {
   const days = Number($("lab-days").value), seeds = Number($("lab-seeds").value), agents = Number($("lab-agents").value);
   const variants = $("lab-pick").value ? 1 : (labOptions?.variants.length || 20);
-  const settle = state?.rules?.settle_days ?? 150;
+  const settle = state?.settled_at || state?.rules?.settle_days || 150;   // (prices settle after ~220 days)
   // About 0.7 ms per agent-day on one core (measured), spread over the cores the server can use.
   const secs = (variants + 1) * seeds * (settle + days) * agents * 0.0007 / 3;
   $("lab-estimate").textContent = `${(variants + 1) * seeds} runs of ${settle} + ${days} days: about ` +

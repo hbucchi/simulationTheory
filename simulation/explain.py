@@ -439,8 +439,9 @@ RULES = {
     },
     "settle": {
         "title": "A settled start",
-        "what": "A new game first runs the economy for 150 days: markets find their prices, the starting stock runs "
-                "down, the first plants are built. Then the price index starts again at 100 and inflation "
+        "what": "A new game first runs the economy for at least 150 days, and then on until the price index has "
+                "moved less than 4% in each of two months running (at most 300 days): markets find their prices, the "
+                "starting stock runs down, the first plants are built. Then the price index starts again at 100 and inflation "
                 "expectations are anchored at the target, and you take over. The days already run stay in the charts.",
         "why": "A new economy needs months to find its prices: in the first months they rose 30–50% and fell back, "
                "whatever the players did, and teams blamed their own policies for it (2026 policy game). Real "

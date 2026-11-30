@@ -747,6 +747,10 @@ class Rules:
     # index starts again at 100 and inflation expectations are anchored at the target. 0 = start at
     # day 1 (prices then move 30-50% in the first months, whatever the players do).
     settle_days: int = 150
+    # ... then on until the price index moved less than settle_tolerance in each of the last two months
+    # (markets have found their prices), at most settle_max_days in all.
+    settle_tolerance: float = 0.04
+    settle_max_days: int = 300
     # Who counts as an owner (reports only): rank agents by the value of their assets, largest
     # first; the smallest group that together holds owner_cohort_share of all asset value are the
     # (big) owners, everyone else holding some assets is an SME (small business or saver).
@@ -1307,6 +1311,8 @@ LIMITS = {
     "wage_indexation": (0, 2, "float"),
     "cpi_warmup_days": (0, 360, "int"),
     "settle_days": (0, 3600, "int"),
+    "settle_tolerance": (0.001, 1, "float"),
+    "settle_max_days": (0, 3600, "int"),
     "owner_cohort_share": (0.01, 1, "float"),
     "taylor_smoothing": (0, 0.99, "float"),
     "taylor_max_rate": (0, 2, "float"),

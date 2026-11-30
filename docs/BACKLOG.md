@@ -75,6 +75,14 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   industries by a catalogue plan, not by what people choose at normal-cost prices. Capping their output
   at what sells (tried again) still raises unemployment: rank 2/3 (the structure of demand).
 
+- **Iteration 4** (a settled start that is settled). Found: every seed lost 4-13% of its price level
+  in the players' first month. The basket's cost climbs ~30% from day 60 to a peak at day 120-150 and
+  falls back by day 180: the fixed 150-day settle handed over economies at the top of their first
+  overshoot. Fixed: after settle_days the economy runs on until the price index moved less than
+  settle_tolerance (4%) in each of two months running (at most settle_max_days, 300). Seeds settle at
+  days 214-274; the first month reads 94-103, no systematic drop. The remaining month-to-month noise
+  (±4-5%) is why a 2% tolerance never settles: still rank 6 (price cycles).
+
 ## Done
 
 | Item | Done in |
