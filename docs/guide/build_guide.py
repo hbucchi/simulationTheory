@@ -271,7 +271,7 @@ story.append(Paragraph("The rules, the modules and the calculations behind every
 story.append(Spacer(1, 18 * mm))
 story.append(Table([[""]], colWidths=[60 * mm], rowHeights=[3], style=[("BACKGROUND", (0, 0), (-1, -1), RED)]))
 story.append(Spacer(1, 6))
-story.append(Paragraph("Edition of 29 November 2026 · the default rules of the current version", S["small"]))
+story.append(Paragraph("Edition of 30 November 2026 · the default rules of the current version", S["small"]))
 story.append(Paragraph("Every default value, the industry catalogue, the module list and the model-health targets are "
                        "read from the simulation's code when this guide is built.", S["small"]))
 
@@ -389,9 +389,13 @@ why("People take jobs because a wage buys more than they could make alone: Adam 
     "alone is the fallback that barely keeps people alive, as it did before markets.")
 H2("Personality, skills and life")
 bullets([
-    "<b>Personality</b> (module): <i>lavishness</i> (how much spare money goes on comfort, and how fast the pleasure of "
-    "entertainment wears off), <i>risk appetite</i> (how big an entrepreneur builds, and whether it borrows: from 0.3 "
+    "<b>Personality</b> (module): <i>lavishness</i> (how much goes on comfort, and how fast the pleasure of each "
+    "entertainment good wears off), <i>risk appetite</i> (how big an entrepreneur builds, and whether it borrows: from 0.3 "
     "up) and <i>payout ratio</i> (the share of profits an owner takes out; the company keeps the rest).",
+    "<b>Comfort spending</b> (a consumption function): every day lavishness × (2% of savings above a month's budget "
+    f"+ {R.leisure_income_share:g} × disposable income above living costs) goes on entertainment and health goods, "
+    "best relief per dollar first. Each good pleases less the more of it one had lately (that good, not "
+    "entertainment in general), so spending spreads over many goods: a taste for variety.",
     "<b>Specialisation</b> (module): working in an industry builds experience. A worker's time there is worth "
     f"skill = 1 + ({R.skill_max:g} − 1) × (1 − e<super>−experience ÷ {R.skill_scale:g}</super>) units of labour, so up "
     f"to {R.skill_max:g}× with diminishing returns. Employers hire whoever is cheapest per unit of work done.",
@@ -428,12 +432,15 @@ P(f"<b>Labour intensity ({LABOUR_INTENSITY:g})</b> and <b>capital intensity ({CA
   "the whole workforce, a day's work buys more than a day of living, and plant is worth about three years of output.")
 H2("Inputs, stocks and wear")
 bullets([
-    f"Firms keep {R.input_buffer_steps} days of the inputs their plant uses (a perishable input at most half its shelf "
-    f"life) and reorder when they fall below half. A purchasing department orders up to {R.procurement_per_day} inputs "
-    "a day from sellers anywhere on the map.",
+    f"Firms keep {R.input_buffer_steps} days of the inputs their plant uses at full capacity and reorder when they fall "
+    "below half; an input that would go off sooner is kept for what the plant expects to sell. A purchasing department "
+    f"orders up to {R.procurement_per_day} inputs a day from sellers anywhere on the map, trying up to three sellers (a "
+    "supply contract: no waiting between deals). A good nobody had in stock is recorded as demand turned away, so its "
+    "makers hear of it.",
     f"Firms make stock ahead until they hold {R.output_buffer_steps} days of their output (at most half the shelf life "
-    "of a perishable good). 'Produce to demand' (a scenario, off by default) counts those days in recent sales "
-    "instead, and sets off a paradox-of-thrift spiral.",
+    f"of a perishable good, and at most {R.max_output_stock} units of a perishable one; a good that keeps may always "
+    "reach the maker's share of a month of the market's demand). 'Produce to demand' (a scenario, off by default) counts "
+    "those days in recent sales instead.",
     "Goods go off after their shelf life (the Expiry module); goods about to go off are sold at a discount.",
     "Plant wears out 1–5% a year: buildings least (housing 1%), machines and technology most (5%).",
 ])
@@ -463,8 +470,9 @@ formula("normal cost = inputs + labour per unit (wage ÷ productivity) + cost of
         f"required return = policy rate + {pct(R.required_return_premium)} equity premium",
         "price = normal cost × (1 + margin) ÷ (1 − production tax) × markup × inventory factor",
         note=f"The default margin is {R.cost_floor_margin:g}: the required return already pays owners. Firms plan on a "
-             f"rate that closes half its gap to the policy rate every {R.cost_of_capital_half_life_days:g} days, so a "
-             "rate change reaches prices slowly. Markup × inventory factor moves a price at most "
+             f"rate, and on capital-goods prices, that close half their gap to today's every "
+             f"{R.cost_of_capital_half_life_days:g} days (normal costs, not spot ones), so a rate change or a run on "
+             "machinery reaches prices slowly. Markup × inventory factor moves a price at most "
              f"{R.price_factor_cap:g}× up or down.")
 H3("Market power: the Cournot markup")
 formula(f"markup = 1 ÷ (1 − 1 ÷ (n × e))   with n = 1 ÷ HHI and e = {R.market_elasticity:g}",
@@ -480,14 +488,16 @@ basics("where the markup formula comes from",
 H3("The inventory signal")
 formula(f"target factor = (sellers' unsold stock ÷ ({R.stock_target_days:g} days × recent daily sales))"
         "<super>−1</super>",
-        note=f"Kept between {R.stock_factor_min:g} and {R.stock_factor_max:g}, and moving at most "
-             f"{pct(R.stock_adjust_speed)} a day. A perishable good is judged against half its shelf life of sales "
-             "instead of 30 days. Twice the target stock: the price heads for half; half the target: double.")
+        note=f"Stock is averaged over about a month. The factor closes 1/30 of its gap to the target each day, never "
+             f"more than {pct(R.stock_adjust_speed)}, and stays between {R.stock_factor_min:g} and "
+             f"{R.stock_factor_max:g}. A perishable good is judged against half its shelf life of sales instead of 30 "
+             "days. Twice the target stock: the price heads for half; half the target: double.")
 H3("The shutdown rule")
 P("A posted price never falls below the variable cost (inputs + labour, with production tax). A firm with unsold "
   "stock stops making more rather than sell each unit at a loss, as real firms do when price falls below average "
   "variable cost. Clearance sales and sellers in distress can still go below it.")
-example(f"Water (layer 1) on the day players take over a settled default game. The wage is ${EX['wage']:.2f} and "
+example(f"Water (layer 1) on the day players took over a settled default game (an earlier edition of the rules: the "
+        f"method is unchanged). The wage is ${EX['wage']:.2f} and "
         f"productivity {EX['prod']:.4f}, so labour costs {EX['wage']:.2f} ÷ {EX['prod']:.4f} = <b>${EX['labour']:.2f}</b> "
         f"a unit. A share of water plant takes 20 machinery (${EX['machinery']:,.0f} each) and 10 construction "
         f"(${EX['construction']:,.0f}) = <b>${EX['build']:,.0f}</b>. It employs {EX['jobs']:.2f} workers and makes "
@@ -538,8 +548,10 @@ formula("wage growth a year = indexation × expected inflation + slope × gap",
              "is a floor.")
 example("Twice as many vacancies as job seekers: gap = (2 − 1) ÷ 2 = 0.5, so wages grow 0.08 × 0.5 = 4% a year. "
         "Twice as many job seekers as vacancies: gap = −0.5, which counts 30%: wages fall 0.08 × 0.5 × 0.3 = 1.2% a year.")
-P("Each worker asks a wage around the market wage: more when it is comfortable, less when it badly needs work "
-  "(asked wage = wage × (1 + 0.5 × (wellbeing − need for work))). Employers hire the cheapest per unit of work first.")
+P("Each worker asks a wage per unit of work around the market wage: more when it is comfortable, less when it badly "
+  "needs work (asked wage = wage × (1 + 0.5 × (wellbeing − need for work))). It is paid per unit of work it does: an "
+  "experienced worker doing twice the work in a day earns twice as much. Employers hire the cheapest per unit of work "
+  "first and, at the same price, the more experienced.")
 H2("Labour statistics (ILO definitions)")
 P("Each day every person is classified: employee, public employee, self-employed (working its own business), "
   "own-use production (fetching its own water), unemployed (offered labour that nobody hired), unable to work, or "
@@ -611,7 +623,7 @@ H2("Taxes")
 table(["Tax", "Default", "Base"], [
     ["Production tax", pct(R.tax_production), "every sale of goods (paid by the seller)"],
     ["Salary tax", pct(R.tax_wage), "wages (withheld when paid)"],
-    ["Profit tax", pct(R.tax_profit), "company and bank profits"],
+    ["Profit tax", pct(R.tax_profit), "net profit: sales minus wages, inputs bought and the wear of plant (a capital allowance)"],
 ], [50, 30, 90])
 H2("Funding: every expense needs cash first")
 P("The treasury pays only with cash it holds: taxes, or money raised by selling bonds. By default bonds are sold only "
@@ -630,7 +642,8 @@ bullets([
     "hired); the minimum income guarantee (if set).",
     "<b>3. The spending policies</b> the player designs, in list order. The default is a <i>food and water safety "
     "net</i>: cash, as needed, to people who can't afford food and water, neediest first.",
-    f"<b>4. Leftover cash</b> above a reserve ({R.surplus_reserve_days:g} days of committed spending): first repay debt "
+    f"<b>4. Leftover cash</b> above a reserve ({R.surplus_reserve_days:g} days of committed spending, averaged over a "
+    "year so the reserve is drawn in a slump rather than growing with the benefit): first repay debt "
     f"early ({pct(R.surplus_repay_debt)} by default), then hire idle labour for public works "
     f"({pct(R.surplus_public_works)}), then pay out equally to everyone ({pct(R.surplus_transfers)}). The player sets "
     "each share.",
@@ -762,7 +775,8 @@ rows = [[lab, "on" if getattr(R, rule) else "off", ", ".join(MODULES[n][1] for n
         for _key, (rule, lab, needs, about) in MODULES.items()]
 table(["Module", "Default", "Needs", "What it does"], rows, [36, 16, 34, 84], bold_first=True)
 H2("What each module does to the default economy")
-P("From the Lab: 200 people, settled start, 180 days, seeds 11–13. Each change is against the full economy.")
+P("From the Lab (rules of 29 November 2026): 200 people, settled start, 180 days, seeds 11–13. Each change is "
+  "against the full economy; rerun the Lab for the current rules.")
 table(["Switched off", "Effect", "Why"], [
     ["Commerce", "GDP −92%, 181 deaths", "without trade nobody can buy what they don't make"],
     ["Industries and labour", "GDP −100%", "nothing is made; people live on starting stocks"],
@@ -785,9 +799,10 @@ bullets([
     f"costs in all) and needs between 0 and 0.5. The first wage is {pct(R.start_wage_share)} of average starting money.",
     "<b>Randomness</b> comes from separate streams (money, positions, personalities, jobs, the day-to-day), so the "
     "same seed and rules give the same game, and changing one part doesn't reshuffle the rest.",
-    f"<b>A settled start</b>: a new game first runs {R.settle_days} days before players take over, so markets find "
-    "their prices. Then the price index starts at 100 and inflation expectations are anchored at the target. (Without "
-    "it, prices move 30–50% in the first months whatever the players do.)",
+    f"<b>A settled start</b>: a new game first runs at least {R.settle_days} days, then on until the price index moved "
+    f"less than {pct(R.settle_tolerance)} in each of two months running (at most {R.settle_max_days} days), so markets "
+    "find their prices. Then the price index starts at 100 and inflation expectations are anchored at the target. "
+    "(Without it, prices move 30–50% in the first months whatever the players do.)",
 ])
 H2("The tools")
 bullets([
