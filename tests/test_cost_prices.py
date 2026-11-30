@@ -48,9 +48,15 @@ class InventoryTests(unittest.TestCase):
         owner = w.create_agent(needs=CALM, money=0, assets={"water": 1}, inventory=EMPTY)
         w.update_stock_factors({"water": {owner: 10_000}})
         self.assertAlmostEqual(w.stock_factor["water"], 1 - w.rules.stock_adjust_speed)
+        # Stock is judged over about a month: one day with nothing left after a glut is still a glut.
+        w.stock_factor["water"] = 1.0
+        w.update_stock_factors({"water": {owner: 0.01}})
+        self.assertLess(w.stock_factor["water"], 1.0)
+        w.stock_held_avg = {}                                  # (a fresh market)
         w.stock_factor["water"] = 1.0
         w.update_stock_factors({"water": {owner: 0.01}})      # almost nothing left to sell
         self.assertAlmostEqual(w.stock_factor["water"], 1 + w.rules.stock_adjust_speed)
+        w.stock_held_avg = {}
         w.stock_factor["water"] = 1.0
         w.update_stock_factors({"water": {}})                 # nothing made, nothing sold: no signal
         self.assertEqual(w.stock_factor["water"], 1.0)
