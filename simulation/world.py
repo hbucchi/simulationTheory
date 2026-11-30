@@ -30,6 +30,8 @@ PERISHABLE_BUFFER = 0.5
 PROCUREMENT_SELLERS = 3
 # Disposable income is smoothed over about a month (agent.disposable_avg, the consumption function's income).
 DISPOSABLE_SMOOTHING = 1 / 30
+# The inventory signal reads sellers' stock averaged over about this many days.
+STOCK_SMOOTHING_DAYS = 30
 # Sell-through (share of output that doesn't expire) is measured over this many days and
 # never counts as less than MIN_SELL_THROUGH (so an industry can always restart).
 SELL_THROUGH_DAYS = 60
@@ -69,6 +71,8 @@ class World:
         # Day-to-day randomness (who meets whom, how much a buyer buys, ties in hiring, ...).
         self.rng = self.streams["run"]
         self.unmet_today = {}         # units buyers wanted today and found no seller for (see unmet)
+        self.normal_build = {}        # good -> (tick, build cost firms plan on) (see normal_build_cost)
+        self.stock_held_avg = {}      # good -> sellers' unsold stock, averaged over about a month
         # Personality traits come from their own stream, so adding traits doesn't change the rest.
         self.personality_rng = self.streams["personality"]
         self.agents = []
@@ -815,6 +819,24 @@ class World:
         return max((self.productivity_now[g] * self.value_added(g, prices)
                     for g in agent.assets if self.usable_jobs(agent, g) > 0), default=0.0)
 
+    def normal_build_cost(self, good, prices):
+        """What a share of ``good``'s plant costs to build at the capital-goods prices firms plan on:
+        today's cost, followed slowly (half the gap closed every cost_of_capital_half_life_days, as for
+        the rate firms plan on). Normal-cost pricing uses normal costs, not spot ones: one building
+        project can triple machinery's price for a few weeks, and passing that straight into the cost
+        of capital of every good made all prices swing (Coutts, Godley and Nordhaus 1978)."""
+        spot = self.build_cost_money(good, prices) or 0.0
+        half = self.rules.cost_of_capital_half_life_days
+        known = self.normal_build.get(good)
+        if known is None or half <= 0 or spot <= 0:
+            self.normal_build[good] = (self.tick, spot)
+            return spot
+        tick, value = known
+        if tick != self.tick:
+            value += (1 - 0.5 ** ((self.tick - tick) / half)) * (spot - value)
+            self.normal_build[good] = (self.tick, value)
+        return value
+
     def build_cost_money(self, good, prices=None):
         """Money the capital goods for one new asset share of ``good`` cost at current prices
         (None if one of them doesn't exist in this game, so it can't be built)."""
@@ -859,7 +881,7 @@ class World:
         out = self.asset_output(good, 1.0)
         if out <= 0:
             return 0.0
-        value = self.build_cost_money(good, prices) or 0.0
+        value = self.normal_build_cost(good, prices)
         rate = self.depreciation_per_step(good) + self.government.effective_return(self.rules, good, planned=True)
         return value * rate / out
 
@@ -914,8 +936,9 @@ class World:
         use: consumption + industry use + capital goods built into plant, over 30 days; at least
         stock_min_flow_share of its industry's daily capacity, so stock is also judged against the
         assets that make it). A perishable good's target is at most PERISHABLE_BUFFER of its shelf
-        life (shops can't hold a month of what keeps a fortnight). The factor moves toward
-        (stock / target) ^ -stock_elasticity, at most stock_adjust_speed a day."""
+        life (shops can't hold a month of what keeps a fortnight). Stock is averaged over about a month
+        (STOCK_SMOOTHING_DAYS). The factor moves toward (stock / target) ^ -stock_elasticity, at most
+        stock_adjust_speed a day."""
         rules = self.rules
         if rules.price_mode != "cost":
             return
@@ -923,7 +946,12 @@ class World:
             self.measure_market_flows()
         for g in rules.active_goods:
             used, flow, _ = self.market_flows[g]
-            held = sum(spare_by_good.get(g, {}).values())
+            # Sellers judge their stock over about a month, not one day's count: in a thin market one
+            # batch made or sold swung the ratio tenfold and prices with it.
+            today = sum(spare_by_good.get(g, {}).values())
+            avg = self.stock_held_avg.get(g)
+            held = today if avg is None else avg + (today - avg) / STOCK_SMOOTHING_DAYS
+            self.stock_held_avg[g] = held
             if held <= 0 and used <= 1e-9:
                 target = 1.0              # nothing made, nothing sold: no signal either way
             else:

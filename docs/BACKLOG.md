@@ -63,6 +63,18 @@ outcomes), tests, merge. Findings that change the backlog are noted here.
   goods rot. Also found: rent is a sane ~25% of median income, but only the 20 owners own homes
   (every worker rents): rank 4 (household wealth).
 
+- **Iteration 3** (price cycles). Found: no deflationary trend over 3 years but a ±10-15% price cycle
+  over 6-12 months, driven by the upper-layer goods (pharmaceuticals, telecom, software: 2-3x price
+  swings). Causes: the cost of capital used the spot price of capital goods (one building project
+  triples machinery's price for weeks, and that flowed into every price), and the inventory signal read
+  one day's stock (one batch in a thin market swung the ratio tenfold). Fixed: firms price capital at
+  the build cost they plan on (follows spot with the planning rate's half-life; investors still compare
+  with today's cost); the signal reads a month's average stock. Monthly CPI moves mostly within ±5%;
+  mean green facts 5.25 -> 6.25 (4 seeds). Waste: 55% of it is upper services rotting at their makers
+  (media, software, telecom sell 0.2-0.5 units a day against capacity of 6-7): the start sizes
+  industries by a catalogue plan, not by what people choose at normal-cost prices. Capping their output
+  at what sells (tried again) still raises unemployment: rank 2/3 (the structure of demand).
+
 ## Done
 
 | Item | Done in |
