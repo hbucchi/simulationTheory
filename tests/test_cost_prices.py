@@ -47,7 +47,7 @@ class InventoryTests(unittest.TestCase):
         w = world()
         owner = w.create_agent(needs=CALM, money=0, assets={"water": 1}, inventory=EMPTY)
         w.update_stock_factors({"water": {owner: 10_000}})
-        self.assertAlmostEqual(w.stock_factor["water"], 1 - w.rules.stock_adjust_speed)
+        self.assertAlmostEqual(w.stock_factor["water"], 1 / (1 + w.rules.stock_adjust_speed))   # at most 1% a day
         # Stock is judged over about a month: one day with nothing left after a glut is still a glut.
         w.stock_factor["water"] = 1.0
         w.update_stock_factors({"water": {owner: 0.01}})
@@ -56,6 +56,12 @@ class InventoryTests(unittest.TestCase):
         w.stock_factor["water"] = 1.0
         w.update_stock_factors({"water": {owner: 0.01}})      # almost nothing left to sell
         self.assertAlmostEqual(w.stock_factor["water"], 1 + w.rules.stock_adjust_speed)
+        # A small gap closes a share of it each day, not at full speed (prices don't change 1% every day).
+        w.stock_held_avg = {}
+        w.stock_factor["water"] = 1.0
+        used, flow, _ = w.market_flows["water"]
+        w.update_stock_factors({"water": {owner: 0.95 * w.rules.stock_target_days * flow}})
+        self.assertTrue(1.0 < w.stock_factor["water"] < 1 + w.rules.stock_adjust_speed / 2)
         w.stock_held_avg = {}
         w.stock_factor["water"] = 1.0
         w.update_stock_factors({"water": {}})                 # nothing made, nothing sold: no signal
