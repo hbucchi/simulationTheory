@@ -33,6 +33,25 @@ class can run on it. **Root causes** rank above symptoms, then the panel's votes
 | 17 | D-11 (rest), #5 | Content | Shock library beyond epidemics (oil shock, banking crisis) with expected effects | | |
 | 18 | Parked | | Families; foreign trade and exchange rate (I-17); competition policy (I-40); externalities and carbon (I-39); Sankey supply chain (I-29); CSV export (I-27); population renewal | | Later |
 
+## Improvement loop (2026-11-30)
+
+Each iteration: two flaws found by the panel (MBA, Goldman economist, Chicago entrepreneur) on
+`scripts/diagnose.py` (4 seeds, settled start + 1 year), root cause, a fix to the dynamics (no forced
+outcomes), tests, merge. Findings that change the backlog are noted here.
+
+- **Iteration 1** (owners' spending, supply chains). Bugs: leisure bought only whole units of one good
+  (an allowance below one unit's price never bought anything); everyone bought only the single best
+  relief-per-dollar good (no taste for variety: media, telecom, software sold nothing but rotted);
+  purchasing departments bought from one seller a day and skipped suppliers in a 7-day "walk apart"
+  cooldown; firms kept perishable inputs for full-capacity output (electricity rotted in stores while
+  its market read as short); sold-out demand was invisible to producers. Fixed: probabilistic whole
+  units, per-good diminishing returns, supply contracts (no cooldown, up to 3 sellers), perishable
+  inputs kept for expected sales, stock-outs counted as demand. Unemployment 11.4% → 9.1% (mean of 4
+  seeds). **Finding**: capping perishable output at what sells before it expires cuts waste from ~18%
+  to ~7% of GDP but raises unemployment to 30–45%: the rotting output is disguised employment, and
+  profits are not recycled into demand (Kalecki: workers spend what they earn, owners must spend what
+  they earn). The cap waits for rank 3 (profits recycled).
+
 ## Done
 
 | Item | Done in |

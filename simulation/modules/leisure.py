@@ -27,24 +27,43 @@ class Leisure(Module):
         for need in rules.leisure_needs:
             if need not in rules.consumer_needs or budget <= 0:
                 continue
-            # The best relief per dollar among goods someone within reach sells.
+            # Goods by relief per dollar, best first, with the sellers within reach.
             options = []
             for g in rules.goods_for(need):
                 price = prices.get(g, 0.0)
-                if price <= 0:
+                if price <= 0 or rules.relief(g, need) <= 0:
                     continue
                 sellers = [s for s in world.spare_table.get(g, {}) if s is not agent and s in world.alive
                            and agent.distance_to(s) <= radius]
-                if sellers:
-                    options.append((rules.relief(g, need) / price, g, price, sellers))
+                # (its own relief: a good it had a lot of lately pleases less, so it tries another)
+                options.append((rules.relief(g, need) * economy.adaptation(agent, need, rules, g) / price,
+                                g, price, sellers))
             if not options:
                 continue
-            _, good, price, sellers = max(options, key=lambda o: o[0])
+            options.sort(key=lambda o: -o[0])
             share = budget / len(rules.leisure_needs)
-            for seller in sorted(sellers, key=agent.distance_to):
-                units = min(int(share // price), economy.spare(seller, good, rules, world.scarcity))
-                if units <= 0:
+            for rank, (_, good, price, sellers) in enumerate(options):
+                # Goods come in whole units: an allowance worth 0.3 of a unit buys one unit on 30% of
+                # days, so spending matches the allowance on average (without this, anyone whose
+                # allowance was below one unit's price never bought anything, and owners' profits
+                # never came back as spending).
+                wanted = share / price
+                wanted = int(wanted) + (1 if world.rng.random() < wanted - int(wanted) else 0)
+                if wanted <= 0:
                     break
-                world.leisure_sale(agent, seller, good, units, price)
-                share -= units * price
-                budget -= units * price
+                for seller in sorted(sellers, key=agent.distance_to):
+                    units = min(wanted, economy.spare(seller, good, rules, world.scarcity))
+                    if units <= 0:
+                        continue
+                    world.leisure_sale(agent, seller, good, units, price)
+                    wanted -= units
+                    share -= units * price
+                    budget -= units * price
+                    if wanted <= 0:
+                        break
+                if wanted <= 0:
+                    break
+                if rank == 0:
+                    # The first choice was sold out: its makers should hear about it (a stock-out),
+                    # then the rest of the allowance goes to the next best good on sale.
+                    world.unmet(good, wanted)

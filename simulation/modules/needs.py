@@ -34,7 +34,9 @@ class NeedsDecay(Module):
                 rate = -rules.health_recovery                          # fed, watered and housed: the body heals
             grown = getattr(agent, need) + rate * (penalties.growth_factor(agent, need, rules) if rate > 0 else 1)
             setattr(agent, need, max(0.0, grown))
-        agent.recent_fun *= 1 - 1 / rules.month_steps      # what it had lately fades over about a month
+        if agent.recent_fun:                                # what it had lately fades over about a month
+            fade = 1 - 1 / rules.month_steps
+            agent.recent_fun = {g: u * fade for g, u in agent.recent_fun.items() if u * fade > 1e-3}
         # Unmet needs (penalties.py): slower walking, and days spent too sick to work.
         agent.speed_factor = penalties.speed_factor(agent, rules)
         if rules.need_penalties_enabled and "health" in rules.consumer_needs and agent.health >= penalties.CRITICAL:

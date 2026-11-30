@@ -26,6 +26,8 @@ AGENT_COLORS = ["#6c72f0", "#f08a6c", "#4fbf96", "#e9b949", "#a77de0", "#4aa3df"
 
 # Perishable output: owners hold at most this share of its shelf life before they stop producing.
 PERISHABLE_BUFFER = 0.5
+# A purchasing department tries at most this many sellers a day for each input it is short of.
+PROCUREMENT_SELLERS = 3
 # Sell-through (share of output that doesn't expire) is measured over this many days and
 # never counts as less than MIN_SELL_THROUGH (so an industry can always restart).
 SELL_THROUGH_DAYS = 60
@@ -64,6 +66,7 @@ class World:
         self.streams = {k: random.Random(f"{k}-{self.stream_seed(k)}") for k in self.STREAMS}
         # Day-to-day randomness (who meets whom, how much a buyer buys, ties in hiring, ...).
         self.rng = self.streams["run"]
+        self.unmet_today = {}         # units buyers wanted today and found no seller for (see unmet)
         # Personality traits come from their own stream, so adding traits doesn't change the rest.
         self.personality_rng = self.streams["personality"]
         self.agents = []
@@ -748,6 +751,24 @@ class World:
             return min(own, flow[1] * own / flow[2])
         return own
 
+    def unmet(self, good, units):
+        """Record demand turned away: ``units`` of ``good`` a buyer wanted and found nobody selling.
+        Counted in the market's demand (measure_market_flows), so a sold-out good is not mistaken
+        for one nobody wants (stock-outs would otherwise ratchet production down)."""
+        if units > 0:
+            self.unmet_today[good] = self.unmet_today.get(good, 0.0) + units
+
+    def expected_sales(self, good, shares):
+        """Units a day ``shares`` of ``good``'s plant can expect to sell: their share of the industry's
+        capacity x the market's demand a day lately (consumption, industry inputs, plant built and
+        stock-outs, at least stock_min_flow_share of capacity; see measure_market_flows). Full capacity
+        before any market is measured."""
+        own = self.asset_output(good, shares)
+        flow = self.market_flows.get(good)
+        if not flow or flow[2] <= 0:
+            return own
+        return min(own, flow[1] * own / flow[2])
+
     def usable_jobs(self, agent, good):
         """Labour per step the agent's ``good`` industry can use right now: what its asset
         shares employ, cut to what its inputs in stock (plus input credit) can keep busy.
@@ -869,7 +890,7 @@ class World:
 
     def measure_market_flows(self):
         """Per good: (recent sales per day, full capacity per day of all its plant). Sales = what was
-        consumed, used up as industry inputs and built into new plant, averaged over the last 30 days,
+        consumed, used up as industry inputs, built into new plant and wanted but not found (unmet), averaged over the last 30 days,
         and at least stock_min_flow_share of the capacity (so a new market isn't read as no market).
         Used by the inventory factor and by how much stock producers make ahead (usable_jobs)."""
         rules = self.rules
@@ -882,7 +903,7 @@ class World:
         flows = {}
         for g in rules.active_goods:
             used = sum(s["consumed"].get(g, 0) + s.get("used", {}).get(g, 0) + s.get("invested", {}).get(g, 0)
-                       for s in recent) / days
+                       + s.get("unmet", {}).get(g, 0) for s in recent) / days
             flows[g] = (used, max(used, rules.stock_min_flow_share * capacity.get(g, 0.0), 1e-6), capacity.get(g, 0.0))
         self.market_flows = flows
 
@@ -1093,11 +1114,20 @@ class World:
             short = [g for g in rules.active_goods
                      if economy.input_shortfall(buyer, g, rules) > 0 or economy.project_shortfall(buyer, g) > 0]
             for good in short[:rules.procurement_per_day]:
-                sellers = sorted((s for s in self.spare_table.get(good, {}) if s is not buyer and s in self.alive
-                                  and not self.in_cooldown(buyer, s)),
+                # Supply contracts: no walking apart and no week-long cooldown after a deal (those are
+                # for people meeting on the map); the seller with the most to spare first, then the next
+                # while the business is still short.
+                sellers = sorted((s for s in self.spare_table.get(good, {}) if s is not buyer and s in self.alive),
                                  key=lambda s: -self.spare_table[good].get(s, 0))
-                if sellers:
-                    self.interact(buyer, sellers[0])
+                for seller in sellers[:PROCUREMENT_SELLERS]:
+                    self.interact(buyer, seller, contract=True)
+                    if economy.input_shortfall(buyer, good, rules) <= 0 and economy.project_shortfall(buyer, good) <= 0:
+                        break
+                if not sellers:
+                    # Sold out: the makers hear of a day's worth of the missing input (a stock-out),
+                    # or a supply chain whose firms produce to demand could never restart.
+                    missing = economy.input_shortfall(buyer, good, rules)
+                    self.unmet(good, missing / max(1, rules.input_buffer_steps))
 
     def leisure_sale(self, buyer, seller, good, units, price):
         """A leisure purchase (modules/leisure.py): money for goods, taxed like any sale; the buyer
@@ -1205,6 +1235,7 @@ class World:
         self.government.begin_step()
         self.government.update_planning_rate(self.rules)
         self.recorder.begin_step(self)
+        self.unmet_today = {}         # units buyers wanted today and found no seller for (see unmet)
         self._dead_flows = []
         self.grow_assets()
         self.shocks.step(self)
@@ -1458,7 +1489,7 @@ class World:
             return math.inf
         return 1 + r.delivery_cost * (d - r.trade_radius) / 100
 
-    def interact(self, a, b, delivery=1.0):
+    def interact(self, a, b, delivery=1.0, contract=False):
         """Two agents touched. If either needs something they trade, then walk apart.
 
         Afterwards the pair ignores each other for rules.cooldown_steps after a deal,
@@ -1480,7 +1511,8 @@ class World:
             if cache is not None:
                 cache["has_spare"] = sellers
         if a not in sellers and b not in sellers:
-            self.cooldowns[frozenset((a.id, b.id))] = (self.tick + rules.retry_steps, False)
+            if not contract:
+                self.cooldowns[frozenset((a.id, b.id))] = (self.tick + rules.retry_steps, False)
             return
         if not (economy.wants_anything(a, rules, scarcity) or economy.wants_anything(b, rules, scarcity)):
             return  # a casual bump: nobody needs anything
@@ -1516,6 +1548,8 @@ class World:
         for reason in economy.unmet(a, b, rules, scarcity) + economy.unmet(b, a, rules, scarcity):
             self.log(f"No trade: {reason}")
 
+        if contract:
+            return   # a business's supply order: nobody walked anywhere, nothing to wait for
         wait = rules.cooldown_steps if deals else rules.retry_steps
         self.cooldowns[frozenset((a.id, b.id))] = (self.tick + wait, bool(deals))
         if deals:

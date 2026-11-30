@@ -435,6 +435,8 @@ class Recorder:
             # capital goods built into new plant (gross fixed capital formation: final demand, not inputs)
             "invested": {g: sum(f.get("invested", {}).get(g, 0) for f in flows) for g in economy.GOODS},
             "expired": {g: sum(f["expired"].get(g, 0) for f in flows) for g in economy.GOODS},
+            # demand turned away: units buyers wanted and found no seller for (a stock-out signal)
+            "unmet": dict(getattr(world, "unmet_today", {})),
             # Labour: capacity (after efficiency), used on assets (own + hired), hired by the
             # government, unused (nobody bought it), and the wage.
             "labor_made": world.labor.stats["capacity"],

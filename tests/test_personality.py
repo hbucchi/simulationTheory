@@ -23,10 +23,12 @@ class AdaptationTests(unittest.TestCase):
         lavish = w.create_agent(needs=CALM, money=0, inventory=EMPTY, lavishness=1.0)
         frugal = w.create_agent(needs=CALM, money=0, inventory=EMPTY, lavishness=0.0)
         for a in (lavish, frugal):
-            a.recent_fun = 10
-        self.assertAlmostEqual(economy.adaptation(lavish, "boredom", w.rules), 1 / (1 + 0.5 * 10))
-        self.assertEqual(economy.adaptation(frugal, "boredom", w.rules), 1.0)
-        self.assertEqual(economy.adaptation(lavish, "hunger", w.rules), 1.0)    # only entertainment
+            a.recent_fun = {"games": 10}
+        self.assertAlmostEqual(economy.adaptation(lavish, "boredom", w.rules, "games"), 1 / (1 + 0.5 * 10))
+        self.assertEqual(economy.adaptation(frugal, "boredom", w.rules, "games"), 1.0)
+        self.assertEqual(economy.adaptation(lavish, "hunger", w.rules, "games"), 1.0)    # only entertainment
+        # Tired of games, not of everything: another good still pleases fully (variety is worth paying for).
+        self.assertEqual(economy.adaptation(lavish, "boredom", w.rules, "media"), 1.0)
 
 
 class LeisureTests(unittest.TestCase):

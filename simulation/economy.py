@@ -144,24 +144,36 @@ def helps(agent, good, need, rules=DEFAULT_RULES):
     return benefit(agent, good, rules, need) > 0
 
 
-def adaptation(agent, need, rules=DEFAULT_RULES):
+def recent_units(agent, good=None):
+    """Units of ``good`` (or of every entertainment good) the agent had lately (fading ~monthly)."""
+    fun = agent.recent_fun
+    return fun.get(good, 0.0) if good is not None else sum(fun.values())
+
+
+def adaptation(agent, need, rules=DEFAULT_RULES, good=None):
     """Diminishing returns (personality module): for needs in rules.adaptation_needs
-    (entertainment), each unit relieves less the more the agent had lately:
-    1 / (1 + adaptation_strength x lavishness x recent units). Frugal agents (lavishness 0) get the
-    same relief every time; lavish ones need ever more."""
+    (entertainment), each unit of a good relieves less the more of that same good the agent had
+    lately: 1 / (1 + adaptation_strength x lavishness x recent units of it). The tenth film in a
+    month pleases less than the first, but a concert still pleases: variety is worth paying for, so
+    spending spreads over many goods instead of all going to the cheapest. Frugal agents
+    (lavishness 0) get the same relief every time; lavish ones tire of a good quickly. Without
+    ``good``: by everything entertaining it had lately."""
     if not rules.personality_enabled or need not in rules.adaptation_needs:
         return 1.0
     lavish = agent.personality.get("lavishness", 0.0)
-    return 1.0 / (1.0 + rules.adaptation_strength * lavish * agent.recent_fun)
+    return 1.0 / (1.0 + rules.adaptation_strength * lavish * recent_units(agent, good))
 
 
 def apply_effects(agent, good, units, rules=DEFAULT_RULES):
     """Consuming ``units`` of ``good`` changes every need it affects (relieves or worsens); relief of
-    an adapting need shrinks with what the agent had lately (see adaptation)."""
+    an adapting need shrinks with how much of this good the agent had lately (see adaptation)."""
+    counted = False
     for need, change in rules.effects_of(good).items():
         if change > 0 and need in rules.adaptation_needs:
-            change *= adaptation(agent, need, rules)
-            agent.recent_fun += units
+            change *= adaptation(agent, need, rules, good)
+            if not counted:
+                agent.recent_fun[good] = agent.recent_fun.get(good, 0.0) + units
+                counted = True
         setattr(agent, need, getattr(agent, need) - units * change)
 
 
@@ -178,14 +190,14 @@ def consume(agent, rules=DEFAULT_RULES):
         if getattr(agent, need) <= rules.seek_threshold:
             continue
         held = [g for g in rules.goods_for(need) if agent.inventory.count(g)]
-        held.sort(key=lambda g: benefit(agent, g, rules, need), reverse=True)
+        held.sort(key=lambda g: benefit(agent, g, rules, need) * adaptation(agent, need, rules, g), reverse=True)
         for good in held:
             level = getattr(agent, need)
             if level < rules.target_level:
                 break
             if benefit(agent, good, rules, need) <= 0:
                 break
-            units = min(units_to_satisfy(level, rules, rules.relief(good, need) * adaptation(agent, need, rules)),
+            units = min(units_to_satisfy(level, rules, rules.relief(good, need) * adaptation(agent, need, rules, good)),
                         agent.inventory.count(good))
             if units:
                 agent.inventory.remove(good, units)
@@ -272,7 +284,7 @@ def demand(agent, resource, rules=DEFAULT_RULES):
             continue
         level = getattr(agent, need)
         if level > rules.seek_threshold and helps(agent, resource, need, rules):
-            change *= adaptation(agent, need, rules)
+            change *= adaptation(agent, need, rules, resource)
             units = max(units, units_to_satisfy(level - held_relief(agent, need, rules), rules, change))
     return units
 
@@ -428,29 +440,31 @@ INPUT_SHELF_SHARE = 0.5
 
 def input_target(agent, resource, rules=DEFAULT_RULES):
     """Units of ``resource`` the agent keeps as industry input: input_buffer_steps steps of what its
-    secondary industries plan to make (agent.input_plan: their share of the market's sales, see
-    World.planned_output; full capacity, agent.output_capacity, where no plan is set), at most
-    INPUT_SHELF_SHARE of the input's shelf life of it. 0 if it uses none."""
-    # Worked out for all inputs at once and cached until the plan (set each step) changes.
-    capacity = agent.input_plan or agent.output_capacity
+    secondary industries use at full capacity (agent.output_capacity). An input that would go off
+    before such a buffer is used up is kept for what they expect to sell instead (agent.input_plan: their share of the market's demand, see
+    World.expected_sales), and at most INPUT_SHELF_SHARE of its shelf life of that: a half-idle plant
+    holding weeks of full-speed electricity let it rot in its store. 0 if it uses none."""
+    # Worked out for all inputs at once and cached until the capacity or plan (set each step) changes.
+    capacity = agent.output_capacity
+    plan = agent.input_plan or capacity
     cached = agent.__dict__.get("_input_targets")
-    if cached is None or cached[0] is not capacity or cached[1] is not rules:
-        use = {}
-        for g, cap in capacity.items():
-            for item, per_unit in rules.inputs.get(g, {}).items():
-                use[item] = use.get(item, 0) + cap * per_unit
+    if cached is None or cached[0] is not capacity or cached[1] is not plan or cached[2] is not rules:
         targets = {}
-        for item, u in use.items():
+        items = {item for g in capacity for item in rules.inputs.get(g, {})}
+        for item in items:
+            life = rules.shelf_life.get(item, 0) if rules.expiry_enabled else 0
+            # (an input that would go off before the buffer is used up at full speed)
+            basis = plan if life and life * INPUT_SHELF_SHARE < rules.input_buffer_steps else capacity
+            u = sum(units * rules.inputs.get(g, {}).get(item, 0) for g, units in basis.items())
             if u <= 0:
                 continue
             days = rules.input_buffer_steps
-            life = rules.shelf_life.get(item, 0) if rules.expiry_enabled else 0
             if life:
                 days = min(days, life * INPUT_SHELF_SHARE)
             targets[item] = math.ceil(round(u * days, 9))
-        cached = (capacity, rules, targets)
+        cached = (capacity, plan, rules, targets)
         agent._input_targets = cached
-    return cached[2].get(resource, 0)
+    return cached[3].get(resource, 0)
 
 
 def project_need(agent, resource):
@@ -551,7 +565,7 @@ def wanted_goods(agent, rules=DEFAULT_RULES, scarcity=None):
                 wanted.add(g)
     if agent.output_capacity:
         input_target(agent, "", rules)                 # fills the cached table of targets
-        for g in agent._input_targets[2]:
+        for g in agent._input_targets[3]:
             if g not in wanted and rules.is_active(g) and input_shortfall(agent, g, rules) > 0:
                 wanted.add(g)
     if agent.project:

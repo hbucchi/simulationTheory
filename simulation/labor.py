@@ -326,7 +326,11 @@ class LaborMarket:
             a.main_good = max(jobs, key=jobs.get) if jobs and max(jobs.values()) > 0 else None
             a.labor_need = sum(jobs.values())
             a.output_capacity = {g: world.asset_output(g, s) for g, s in a.assets.items() if g in economy.GOODS}
-            a.input_plan = {g: world.planned_output(g, s) for g, s in a.assets.items() if g in economy.GOODS}
+            # Inputs are bought for what the plant expects to sell (its share of the market's demand,
+            # stock-outs included), not for full capacity: a half-idle plant holding a month of
+            # full-speed inputs let perishable ones (electricity, herbs) rot unsold in its store.
+            a.input_plan = {g: min(world.planned_output(g, s), world.expected_sales(g, s))
+                            for g, s in a.assets.items() if g in economy.GOODS}
             for g, j in jobs.items():
                 jobs_by_good[g] = jobs_by_good.get(g, 0) + j
             own_skill = skill(a, a.main_good, rules) if a.main_good else 1.0
