@@ -1688,7 +1688,8 @@ class World:
             # its plant (a capital allowance: what the worn-out part would cost to replace today).
             wear = sum(shares * (self.build_cost_money(g, prices) or 0.0) * self.depreciation_per_step(g)
                        for g, shares in a.assets.items() if g in self.rules.active_goods)
-            profit = a.flow["sources"].get("goods", 0.0) - wages - a.flow.get("inputs_cost", 0.0) - wear
+            cash = a.flow["sources"].get("goods", 0.0) - wages - a.flow.get("inputs_cost", 0.0)
+            profit = cash - wear
             if profit > 0:
                 # Profit tax first, then the split between dividends and retained earnings.
                 tax = min(a.money, self.government.tax("profit", profit))
@@ -1696,14 +1697,17 @@ class World:
                     a.money -= tax
                     self.government.collect("profit", tax)
                     profit -= tax
+                    cash -= tax
                 keep = min(a.money, profit * (1 - a.personality["payout_ratio"]))
                 if keep > 0:
                     a.money -= keep
                     a.company_cash += keep
                     self.retained_total += keep
-                earned += profit - max(0.0, keep)          # the dividend
-            else:
-                earned += profit                            # a loss comes out of the owner's income
+                    cash -= keep
+            # The owner's income is the cash it takes home (its companies' cash flow after tax and what
+            # they retain): wear is a cost for the tax return, not money anyone handed over. (Counting
+            # it made most owners' income negative while their cash grew, so they never spent out of it.)
+            earned += cash
             if a.company_cash <= 0:
                 a.disposable_avg += DISPOSABLE_SMOOTHING * (earned - a.disposable_avg)
                 continue
