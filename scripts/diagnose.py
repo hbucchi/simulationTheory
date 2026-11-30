@@ -39,6 +39,9 @@ def run(args):
     out["cpi_months"] = [round(h["cpi"], 1) for h in hist[29::30]]
     path = [100.0] + out["cpi_months"]
     out["cpi_vol"] = statistics.pstdev([path[i] / path[i - 1] - 1 for i in range(1, len(path))]) if len(path) > 2 else None
+    # As statistics offices publish it: the month's average price level (prices collected through the month).
+    avg = [statistics.mean(h["cpi"] for h in hist[i:i + 30]) for i in range(0, len(hist) - 29, 30)]
+    out["cpi_vol_avg"] = statistics.pstdev([avg[i] / avg[i - 1] - 1 for i in range(1, len(avg))]) if len(avg) > 2 else None
     out["wage_growth"] = w.labor.wage / wage0 - 1
     monthly_u = [statistics.mean(h["lf_unemployment"] for h in hist[i:i + 30]) for i in range(0, len(hist) - 29, 30)]
     out["u_year"] = statistics.mean(h["lf_unemployment"] for h in hist)
@@ -90,6 +93,7 @@ def main():
     print("mean green", statistics.mean(greens), " mean u-year", round(statistics.mean(o["u_year"] for _, o in results), 3),
           " mean u-swing", round(statistics.mean(o["u_swing"] for _, o in results), 3),
           " mean cpi vol", round(statistics.mean(o["cpi_vol"] or 0 for _, o in results), 4),
+          "(month-average", round(statistics.mean(o["cpi_vol_avg"] or 0 for _, o in results), 4), ")",
           " mean real wage", round(statistics.mean(o["facts"]["real_wage"] or 0 for _, o in results), 3))
 
 
