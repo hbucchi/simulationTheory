@@ -314,7 +314,7 @@ class World:
             if other.target_id == agent.id:
                 other.target_id = None
 
-    def settle(self, days=None):
+    def settle(self, days=None, on_step=None, should_stop=None):
         """Run the economy ``days`` days (rules.settle_days by default) before the players take over,
         then start the price index again (100 tomorrow) and anchor inflation expectations at the
         target. The days run are kept as the economy's history; settled_at is the day play starts."""
@@ -324,7 +324,11 @@ class World:
         if days <= 0:
             return
         for _ in range(days):
+            if should_stop and should_stop():
+                break
             self.step()
+            if on_step:
+                on_step(self.tick)
         if not fixed:
             # Settled means prices have stopped moving, not a date: after settle_days, keep going (up to
             # settle_max_days) until the price index moved less than settle_tolerance in each of the
@@ -332,7 +336,13 @@ class World:
             # overshoot, and prices then fell 5-13% in the players' first month whatever they did.
             month = rules.month_steps
             while self.tick < rules.settle_max_days and self.agents and not self._prices_settled(month):
+                if should_stop and should_stop():
+                    break
                 self.step()
+                if on_step:
+                    on_step(self.tick)
+        if not self.recorder.history:
+            return
         days = self.tick if not fixed else days
         last = self.recorder.history[-1]
         self.recorder.national.rebase(last["prices"])

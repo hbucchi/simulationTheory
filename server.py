@@ -40,6 +40,7 @@ import os
 import socket
 import sys
 import threading
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -124,12 +125,34 @@ class Simulation:
         self.lock = threading.Lock()
         self.world = None
         self.detail = None   # agent ids the UI shows in full (None: World's default; "all": everyone)
+        self._reset_state = {"running": False, "day": 0, "min_days": 0, "max_days": 0, "started": 0.0, "skip": False}
         self.reset(Rules.from_dict({"agents": agents}), seed)
+
+    def reset_status(self):
+        st = self._reset_state
+        elapsed = round(time.monotonic() - st["started"], 1) if st["running"] and st["started"] else 0.0
+        return {"running": st["running"], "day": st["day"], "min_days": st["min_days"],
+                "max_days": st["max_days"], "elapsed": elapsed, "skip": st["skip"]}
+
+    def skip_settle(self):
+        self._reset_state["skip"] = True
+        return self.reset_status()
 
     def reset(self, rules, seed):
         world = World(seed=seed, rules=rules)
         world.spawn_random_agents()
-        world.settle()          # (rules.settle_days: the economy runs before the players take over)
+        self._reset_state = {
+            "running": True, "day": 0, "min_days": rules.settle_days,
+            "max_days": max(rules.settle_days, rules.settle_max_days),
+            "started": time.monotonic(), "skip": False,
+        }
+        try:
+            world.settle(
+                on_step=lambda d: self._reset_state.__setitem__("day", d),
+                should_stop=lambda: self._reset_state["skip"],
+            )          # (rules.settle_days: the economy runs before the players take over)
+        finally:
+            self._reset_state["running"] = False
         with self.lock:
             self.world = world
             return world.to_dict(self.detail)
@@ -479,6 +502,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(self.sim.report(int(window) if window.isdigit() and int(window) > 0 else None))
         if self.path == "/api/rules":
             return self._json({"current": self.sim.rules(), "factory": Rules().to_dict()})
+        if self.path == "/api/reset/status":
+            return self._json(self.sim.reset_status())
         if self.path == "/api/lab":
             return self._json({**self.lab.status(), **self.lab.options(self.sim.rules())})
         if self.path.startswith("/api/explain"):
@@ -506,6 +531,8 @@ class Handler(SimpleHTTPRequestHandler):
                     rules.agents = _number(body["agents"], "agents", 1, MAX_AGENTS, whole=True)
                 seed = body.get("seed")
                 return self.sim.reset(rules, None if seed in (None, "") else int(seed))
+            if self.path == "/api/reset/skip":
+                return self.sim.skip_settle()
             if self.path == "/api/lab":
                 return self.lab.start(self.sim.rules(), body)
             if self.path == "/api/rules/resolve":

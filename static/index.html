@@ -817,12 +817,21 @@
             <div id="setup-preview"></div>
           </aside>
         </div>
-        <p id="setup-status" class="status error" hidden></p>
-        <div class="form-actions sticky">
-          <button type="button" id="setup-factory" class="ghost"><span class="narrow-hide">Factory </span>Defaults</button>
-          <span class="spacer"></span>
-          <button type="button" id="setup-close" class="soft">Back<span class="narrow-hide"> to current game</span></button>
-          <button type="submit" class="primary">Start new game</button>
+        <div class="setup-footer sticky">
+          <div id="setup-progress" class="setup-progress" hidden>
+            <div class="setup-progress-row">
+              <span id="setup-progress-text">Settling the economy…</span>
+              <button type="button" id="setup-skip" class="soft">Start now (skip rest)</button>
+            </div>
+            <div class="setup-progress-track"><div id="setup-progress-bar" class="setup-progress-bar"></div></div>
+          </div>
+          <p id="setup-status" class="status error" role="alert" hidden></p>
+          <div class="form-actions">
+            <button type="button" id="setup-factory" class="ghost"><span class="narrow-hide">Factory </span>Defaults</button>
+            <span class="spacer"></span>
+            <button type="button" id="setup-close" class="soft">Back<span class="narrow-hide"> to current game</span></button>
+            <button type="submit" id="setup-submit" class="primary">Start new game</button>
+          </div>
         </div>
       </form>
     </div>

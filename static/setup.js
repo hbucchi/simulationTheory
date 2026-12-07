@@ -10,6 +10,11 @@ const setupUi = {
   status: $("setup-status"),
   factory: $("setup-factory"),
   close: $("setup-close"),
+  submit: $("setup-submit"),
+  progress: $("setup-progress"),
+  progressText: $("setup-progress-text"),
+  progressBar: $("setup-progress-bar"),
+  skip: $("setup-skip"),
   open: $("open-setup"),
 };
 
@@ -1469,7 +1474,7 @@ function closeSetup() {
   document.body.classList.remove("setup-open");
 }
 
-setupUi.form.oninput = updateSetup;
+setupUi.form.oninput = () => { setStatusSetup(""); updateSetup(); };
 setupUi.open.onclick = openSetup;
 setupUi.close.onclick = closeSetup;
 setupUi.factory.onclick = () => { setupUi.preset.value = "factory"; fillSetup(rulesInfo.factory); };
@@ -1477,22 +1482,61 @@ setupUi.preset.onchange = () => {
   const [id, , changes] = PRESETS.find(p => p[0] === setupUi.preset.value);
   fillSetup(id === "current" ? rulesInfo.current : mergeRules(rulesInfo.factory, changes));
 };
+if (setupUi.skip) {
+  setupUi.skip.onclick = async () => {
+    setupUi.skip.disabled = true;
+    setupUi.skip.textContent = "Finishing…";
+    try { await api("/api/reset/skip", {}); } catch { /* reset may have already finished */ }
+  };
+}
+let startingGame = false;
 setupUi.form.onsubmit = async (e) => {
   e.preventDefault();
+  if (startingGame) return;
+  const btn = setupUi.submit || setupUi.form.querySelector('button[type="submit"]');
+  setStatusSetup("");
+  let poll = null;
   try {
     const { rules, seed } = readSetup();
     const { active } = gameIndustries(rules);
     const fatal = ["hunger", "thirst"].filter(need => rules.death_enabled && spreadMean(rules.rates[need]) > 0 &&
       ![...active].some(g => (rules.effects?.[g]?.[need] || 0) > 0));
-    if (fatal.length && !confirm(`Nothing in this game relieves ${fatal.join(" or ")}, so every agent will die. Start anyway?`)) return;
-    if (rules.settle_days > 0) {
-      setupUi.status.classList.remove("error");
-      setStatusSetup(`Settling the economy: it runs at least ${rules.settle_days} days, until prices hold steady, before you take over…`);
+    if (fatal.length && !confirm(`Nothing in this game relieves ${fatal.join(" or ")}, so every agent will die. Start anyway?`)) {
+      setStatusSetup(`Cancelled: nothing in this game relieves ${fatal.join(" or ")}. Enable a food/water industry or turn off Death.`);
+      return;
     }
-    const next = await api("/api/reset", { rules, seed }).finally(() => {
-      setupUi.status.classList.add("error");
-      setStatusSetup("");
-    });
+    startingGame = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = rules.settle_days > 0 ? "Settling…" : "Starting…";
+    }
+    if (rules.settle_days > 0 && setupUi.progress) {
+      setupUi.progress.hidden = false;
+      if (setupUi.skip) { setupUi.skip.disabled = false; setupUi.skip.textContent = "Start now (skip rest)"; }
+      if (setupUi.progressBar) setupUi.progressBar.style.width = "4%";
+      if (setupUi.progressText) {
+        setupUi.progressText.textContent = `Settling the economy (0 / ${rules.settle_days}+ days before you take over)…`;
+      }
+      poll = setInterval(async () => {
+        try {
+          const st = await api("/api/reset/status");
+          if (!st || !st.running) return;
+          const target = st.min_days || rules.settle_days || 150;
+          const maxDays = st.max_days || Math.max(target, 300);
+          const pct = st.day <= target
+            ? Math.max(4, Math.min(85, Math.round((st.day / target) * 85)))
+            : Math.min(98, 85 + Math.round(((st.day - target) / Math.max(1, maxDays - target)) * 13));
+          if (setupUi.progressBar) setupUi.progressBar.style.width = `${pct}%`;
+          if (setupUi.progressText) {
+            const phase = st.day < target
+              ? `Settling economy: day ${st.day} / ${target}`
+              : `Waiting for prices to steady: day ${st.day} (max ${maxDays})`;
+            setupUi.progressText.textContent = `${phase} · ${st.elapsed.toFixed(0)}s`;
+          }
+        } catch { /* ignore transient poll errors */ }
+      }, 350);
+    }
+    const next = await api("/api/reset", { rules, seed });
     selectedId = null;
     editingId = null;
     render(next);
@@ -1501,7 +1545,13 @@ setupUi.form.onsubmit = async (e) => {
     ui.seed.value = seed ?? "";
     closeSetup();
   } catch (err) {
-    setStatusSetup(err.message);
+    console.error("Failed to start new game:", err);
+    setStatusSetup(err?.message || String(err));
+  } finally {
+    if (poll) clearInterval(poll);
+    if (setupUi.progress) setupUi.progress.hidden = true;
+    startingGame = false;
+    if (btn) { btn.disabled = false; btn.textContent = "Start new game"; }
   }
 };
 

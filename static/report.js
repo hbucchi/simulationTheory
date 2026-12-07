@@ -260,7 +260,7 @@ function renderReport(r) {
   const consumedOf = (p) => GOODS.reduce((a, g) => a + p.consumed[g], 0);
   const KPI = (label, m, format, kind, better, note) =>
     kpi(label, format(m.now), change(m.now, m.start, kind), note, better);
-  const g2 = (v) => v.toFixed(2);
+  const g2 = (v) => (Number.isFinite(v) ? v : 0).toFixed(2);
   const pct = (v) => fmt.pct(v);
   const whole = (v) => `${Math.round(v)}`;
   const n = c.population || 1;
